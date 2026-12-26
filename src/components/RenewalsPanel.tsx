@@ -98,7 +98,7 @@ export const RenewalsPanel: React.FC<RenewalsPanelProps> = ({
                       </span>
                     )}
                   </div>
-                  <div className="mt-0.5 flex items-center gap-2 text-[12px] text-[#5C5A54] dark:text-[#A1A1AA]">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-[#5C5A54] dark:text-[#A1A1AA]">
                     <Calendar className="h-3 w-3" />
                     <span className="font-mono tabular-nums">{r.expectedDate}</span>
                     <span>·</span>

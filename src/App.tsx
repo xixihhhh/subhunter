@@ -30,7 +30,9 @@ import {
   PwaInstallModal,
   ShareCardModal,
   ShortcutsModal,
+  ZipPasswordModal,
 } from './components/ModalsAndDrawers';
+import { PrivacyAuditPopover } from './components/PrivacyAuditPopover';
 import { RenewalsPanel } from './components/RenewalsPanel';
 import { TransactionsLedger } from './components/TransactionsLedger';
 import {
@@ -42,8 +44,12 @@ import {
   exportAuditJson,
   exportAuditMarkdown,
   exportRenewalsIcs,
+  extractStatementsFromZip,
   formatMoney,
+  inspectZipArchive,
+  isZipArchiveFile,
   SUPPORTED_CURRENCIES,
+  ZipDecryptError,
   type CurrencyCode,
   type CustomColumnMapping,
   type DetectionConfig,
@@ -53,7 +59,14 @@ import {
   type TrapType,
   type UiLang,
 } from './engine/index';
-import { tCat, tTrap, UI_COPY } from './i18n/dict';
+import { detectInitialLang, tCat, tTrap, UI_COPY } from './i18n/dict';
+
+interface PendingEncryptedZip {
+  id: string;
+  fileName: string;
+  bytes: Uint8Array;
+  entryNames: string[];
+}
 
 type ActiveTab = 'assassins' | 'categories' | 'heatmap' | 'renewals' | 'ledger';
 type AssassinFilter = 'all' | 'trapped' | 'killed' | TrapType;
@@ -86,16 +99,8 @@ function downloadBlob(content: string, fileName: string, mime: string) {
 export function App() {
   const params = useMemo(() => readInitialQueryParams(), []);
 
-  // Persisted preferences (overridable by URL query params for sharing / deterministic testing)
-  const [lang, setLang] = useState<UiLang>(() => {
-    const q = params.get('lang');
-    if (q === 'en' || q === 'zh') return q;
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_PREFS) || '{}');
-      if (saved.lang === 'en' || saved.lang === 'zh') return saved.lang;
-    } catch {}
-    return 'zh';
-  });
+  // Persisted preferences (URL ?lang=zh|en -> localStorage -> navigator.language)
+  const [lang, setLang] = useState<UiLang>(() => detectInitialLang());
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const q = params.get('theme');
@@ -168,6 +173,9 @@ export function App() {
     );
   });
   const [mapperTarget, setMapperTarget] = useState<ParsedStatementResult | null>(null);
+  const [pendingZips, setPendingZips] = useState<PendingEncryptedZip[]>([]);
+  const [zipPasswordError, setZipPasswordError] = useState<string | null>(null);
+  const [zipDecryptBusy, setZipDecryptBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -179,8 +187,9 @@ export function App() {
     else root.classList.remove('dark');
   }, [theme]);
 
-  // Persist prefs, config, killedIds locally
+  // Persist prefs, config, killedIds locally and keep <html lang> synced
   useEffect(() => {
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
     try {
       localStorage.setItem(STORAGE_PREFS, JSON.stringify({ lang, theme }));
     } catch {}
@@ -239,6 +248,8 @@ export function App() {
         setShortcutsOpen(false);
         setInstallModalOpen(false);
         setMapperTarget(null);
+        setPendingZips((cur) => (zipDecryptBusy ? cur : []));
+        setZipPasswordError(null);
         return;
       }
 
@@ -262,7 +273,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [zipDecryptBusy]);
 
   const copy = UI_COPY[lang];
   const isZh = lang === 'zh';
@@ -340,34 +351,134 @@ export function App() {
     showToast(isZh ? '已将该商户移出订阅雷达（可在参数设置中恢复）' : 'Merchant ignored (restorable in Calibration)');
   };
 
+  const commitLoadedStatements = useCallback(
+    (loaded: StatementFileInput[], customToast?: string) => {
+      if (loaded.length === 0) return;
+
+      // If currently in demo mode, replace demo files cleanly with the user's real files
+      setFiles((prev) => (demoSource ? loaded : [...prev, ...loaded]));
+      setDemoSource(null);
+
+      // Check if any newly added file needs manual column mapping
+      const previewAnalysis = analyzeStatements(loaded, config);
+      const needsMap = previewAnalysis.parsedFiles.find((p) => p.needsManualMapping);
+      if (needsMap) {
+        setMapperTarget(needsMap);
+      }
+
+      showToast(
+        customToast ??
+          (isZh
+            ? `已离线解析 ${loaded.length} 份本地账单（零网络上传）`
+            : `Parsed ${loaded.length} local statement(s) in RAM (zero upload)`)
+      );
+    },
+    [config, demoSource, isZh, showToast]
+  );
+
   const handleAddFiles = async (fileList: FileList | File[]) => {
     const arr = Array.from(fileList);
     if (arr.length === 0) return;
 
-    const loaded: StatementFileInput[] = await Promise.all(
-      arr.map(async (f, i) => ({
-        id: `usr_${Date.now()}_${i}_${f.name}`,
-        name: f.name,
-        content: new Uint8Array(await f.arrayBuffer()),
-      }))
-    );
+    const readyStatements: StatementFileInput[] = [];
+    const encryptedQueue: PendingEncryptedZip[] = [];
+    let zipErrorToast: string | null = null;
 
-    // If currently in demo mode, replace demo files cleanly with the user's real files
-    setFiles((prev) => (demoSource ? loaded : [...prev, ...loaded]));
-    setDemoSource(null);
+    for (let i = 0; i < arr.length; i++) {
+      const f = arr[i];
+      const bytes = new Uint8Array(await f.arrayBuffer());
 
-    // Check if any newly added file needs manual column mapping
-    const previewAnalysis = analyzeStatements(loaded, config);
-    const needsMap = previewAnalysis.parsedFiles.find((p) => p.needsManualMapping);
-    if (needsMap) {
-      setMapperTarget(needsMap);
+      if (isZipArchiveFile(f.name, bytes)) {
+        try {
+          const info = await inspectZipArchive(bytes);
+          if (info.isEncrypted) {
+            encryptedQueue.push({
+              id: `zip_${Date.now()}_${i}_${f.name}`,
+              fileName: f.name,
+              bytes,
+              entryNames: info.statementEntryNames,
+            });
+          } else {
+            const extracted = await extractStatementsFromZip(bytes);
+            extracted.forEach((entry, idx) => {
+              readyStatements.push({
+                id: `usr_zip_${Date.now()}_${i}_${idx}_${entry.fileName}`,
+                name: entry.fileName,
+                content: entry.content,
+              });
+            });
+          }
+        } catch (err) {
+          if (err instanceof ZipDecryptError && err.code === 'NO_STATEMENTS') {
+            zipErrorToast = copy.zipNoStatements;
+          } else {
+            zipErrorToast = copy.zipInvalidFile;
+          }
+        }
+      } else {
+        readyStatements.push({
+          id: `usr_${Date.now()}_${i}_${f.name}`,
+          name: f.name,
+          content: bytes,
+        });
+      }
     }
 
-    showToast(
-      isZh
-        ? `已离线解析 ${loaded.length} 份本地账单（零网络上传）`
-        : `Parsed ${loaded.length} local statement(s) in RAM (zero upload)`
-    );
+    if (readyStatements.length > 0) {
+      commitLoadedStatements(readyStatements);
+    } else if (zipErrorToast && encryptedQueue.length === 0) {
+      showToast(zipErrorToast);
+    }
+
+    if (encryptedQueue.length > 0) {
+      setZipPasswordError(null);
+      setPendingZips((prev) => [...prev, ...encryptedQueue]);
+    }
+  };
+
+  const handleZipPasswordSubmit = async (password: string) => {
+    const current = pendingZips[0];
+    if (!current || zipDecryptBusy) return;
+
+    setZipDecryptBusy(true);
+    setZipPasswordError(null);
+
+    try {
+      const extracted = await extractStatementsFromZip(current.bytes, password);
+      const loaded: StatementFileInput[] = extracted.map((entry, idx) => ({
+        id: `usr_dec_${Date.now()}_${idx}_${entry.fileName}`,
+        name: entry.fileName,
+        content: entry.content,
+      }));
+
+      commitLoadedStatements(
+        loaded,
+        isZh
+          ? `已本地解密 ${current.fileName} 并解析 ${loaded.length} 份账单（零上传）`
+          : `Decrypted ${current.fileName} in RAM & parsed ${loaded.length} statement(s)`
+      );
+      setPendingZips((prev) => prev.slice(1));
+    } catch (err) {
+      if (err instanceof ZipDecryptError) {
+        if (err.code === 'WRONG_PASSWORD' || err.code === 'PASSWORD_REQUIRED') {
+          setZipPasswordError(copy.zipWrongPassword);
+        } else if (err.code === 'NO_STATEMENTS') {
+          setZipPasswordError(copy.zipNoStatements);
+        } else {
+          setZipPasswordError(copy.zipInvalidFile);
+        }
+      } else {
+        setZipPasswordError(copy.zipWrongPassword);
+      }
+    } finally {
+      setZipDecryptBusy(false);
+    }
+  };
+
+  const handleCloseZipModal = () => {
+    if (zipDecryptBusy) return;
+    setZipPasswordError(null);
+    setPendingZips((prev) => prev.slice(1));
   };
 
   const handleApplyMapping = (fileId: string, mapping: CustomColumnMapping) => {
@@ -463,145 +574,158 @@ export function App() {
     <div className="min-h-screen bg-[#F7F6F2] text-[#0C0C0E] dark:bg-[#09090B] dark:text-[#F5F4F0]">
       {/* ================= BROADSHEET MASTHEAD HEADER ================= */}
       <header className="sticky top-0 z-30 border-b-2 border-[#0C0C0E] bg-[#F7F6F2]/95 backdrop-blur-sm dark:border-[#3F3F46] dark:bg-[#09090B]/95">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
-          {/* Left: Bespoke Brand Mark + Masthead Title */}
-          <div className="flex items-center gap-3">
-            <BrandMark size={28} className="shrink-0 text-[#0C0C0E] dark:text-[#F5F4F0]" />
-            <div className="leading-none">
-              <div className="flex items-baseline gap-2">
-                <span className="font-serif text-[19px] font-bold tracking-tight">SUBHUNTER</span>
-                <span className="text-[12px] font-semibold text-[#5C5A54] dark:text-[#A1A1AA]">
-                  {copy.brandSub}
-                </span>
-              </div>
-              <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-wider text-[#15803D] dark:text-[#4ADE80]">
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#15803D] dark:bg-[#22C55E]" />
-                {copy.offlineBadge}
+        <div className="mx-auto max-w-[1440px] px-3 py-2 sm:px-6 sm:py-0">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 sm:h-14 sm:flex-nowrap sm:gap-3">
+            {/* Left: Bespoke Brand Mark + Masthead Title */}
+            <div className="order-1 flex min-w-0 items-center gap-2 sm:gap-2.5">
+              <BrandMark size={24} className="shrink-0 text-[#0C0C0E] sm:h-7 sm:w-7 dark:text-[#F5F4F0]" />
+              <div className="min-w-0 leading-none">
+                <div className="flex items-baseline gap-1.5 sm:gap-2">
+                  <span className="font-serif text-[15px] font-bold tracking-tight sm:text-[19px]">SUBHUNTER</span>
+                  <span className="hidden truncate text-[12px] font-semibold text-[#5C5A54] sm:inline dark:text-[#A1A1AA]">
+                    {copy.brandSub}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Center: Quick Dataset Pill (Desktop) */}
-          <div className="hidden items-center gap-1 border border-[#E2DFD7] bg-white p-0.5 lg:flex dark:border-[#242429] dark:bg-[#111114]">
-            <button
-              type="button"
-              onClick={handleLoadCnDemo}
-              className={`px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                demoSource === 'cn'
-                  ? 'bg-[#0C0C0E] text-[#F7F6F2] dark:bg-[#F5F4F0] dark:text-[#09090B]'
-                  : 'text-[#5C5A54] hover:text-[#0C0C0E] dark:text-[#A1A1AA]'
-              }`}
-            >
-              {copy.demoCnBtn}
-            </button>
-            <button
-              type="button"
-              onClick={handleLoadGlobalDemo}
-              className={`px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                demoSource === 'global'
-                  ? 'bg-[#0C0C0E] text-[#F7F6F2] dark:bg-[#F5F4F0] dark:text-[#09090B]'
-                  : 'text-[#5C5A54] hover:text-[#0C0C0E] dark:text-[#A1A1AA]'
-              }`}
-            >
-              {copy.demoGlobalBtn}
-            </button>
-          </div>
+            {/* Interactive Live Zero-Upload Privacy Audit Popover (Row 2 on 390px mobile, inline on sm+) */}
+            <div className="order-3 flex basis-full items-center justify-between gap-2 border-t border-[#E2DFD7]/80 pt-1.5 sm:order-2 sm:basis-auto sm:border-t-0 sm:pt-0 dark:border-[#242429]">
+              <PrivacyAuditPopover lang={lang} />
+              <button
+                type="button"
+                onClick={() =>
+                  document.getElementById('subhunter-intake-rail')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+                className="shrink-0 border border-[#0C0C0E] bg-[#0C0C0E] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#F7F6F2] sm:hidden dark:border-[#F5F4F0] dark:bg-[#F5F4F0] dark:text-[#09090B]"
+              >
+                {isZh ? '+ 导入账单/.ZIP' : '+ Drop .ZIP/CSV'}
+              </button>
+            </div>
 
-          {/* Right: Currency, Lang, Theme, Calibration, Shortcuts, Share CTA */}
-          <div className="flex items-center gap-1.5">
-            <select
-              aria-label="Base Currency"
-              value={config.baseCurrency}
-              onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
-              className="h-8 border border-[#E2DFD7] bg-white px-2 font-mono text-[11px] font-bold text-[#0C0C0E] focus:border-[#0C0C0E] focus:outline-none dark:border-[#242429] dark:bg-[#111114] dark:text-[#F5F4F0]"
-            >
-              {SUPPORTED_CURRENCIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            {/* Center: Quick Dataset Pill (Desktop) */}
+            <div className="hidden items-center gap-1 border border-[#E2DFD7] bg-white p-0.5 xl:order-3 xl:flex dark:border-[#242429] dark:bg-[#111114]">
+              <button
+                type="button"
+                onClick={handleLoadCnDemo}
+                className={`px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  demoSource === 'cn'
+                    ? 'bg-[#0C0C0E] text-[#F7F6F2] dark:bg-[#F5F4F0] dark:text-[#09090B]'
+                    : 'text-[#5C5A54] hover:text-[#0C0C0E] dark:text-[#A1A1AA]'
+                }`}
+              >
+                {copy.demoCnBtn}
+              </button>
+              <button
+                type="button"
+                onClick={handleLoadGlobalDemo}
+                className={`px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  demoSource === 'global'
+                    ? 'bg-[#0C0C0E] text-[#F7F6F2] dark:bg-[#F5F4F0] dark:text-[#09090B]'
+                    : 'text-[#5C5A54] hover:text-[#0C0C0E] dark:text-[#A1A1AA]'
+                }`}
+              >
+                {copy.demoGlobalBtn}
+              </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setLang((v) => (v === 'zh' ? 'en' : 'zh'))}
-              title="Toggle 简体中文 / English (L)"
-              className="inline-flex h-8 items-center gap-1 border border-[#E2DFD7] bg-white px-2 font-mono text-[11px] font-semibold text-[#0C0C0E] hover:border-[#0C0C0E] dark:border-[#242429] dark:bg-[#111114] dark:text-[#F5F4F0]"
-            >
-              <Languages className="h-3.5 w-3.5" />
-              {lang === 'zh' ? 'EN' : '中文'}
-            </button>
+            {/* Right: Currency, Lang, Theme, Calibration, Shortcuts, Share CTA */}
+            <div className="order-2 flex shrink-0 items-center gap-1 sm:order-4 sm:gap-1.5">
+              <select
+                aria-label="Base Currency"
+                value={config.baseCurrency}
+                onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
+                className="h-8 border border-[#E2DFD7] bg-white px-1.5 font-mono text-[11px] font-bold text-[#0C0C0E] focus:border-[#0C0C0E] focus:outline-none sm:px-2 dark:border-[#242429] dark:bg-[#111114] dark:text-[#F5F4F0]"
+              >
+                {SUPPORTED_CURRENCIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
 
-            <button
-              type="button"
-              onClick={() => setTheme((v) => (v === 'light' ? 'dark' : 'light'))}
-              title="Toggle Light / Dark Theme (T)"
-              aria-label="Toggle theme"
-              className="flex h-8 w-8 items-center justify-center border border-[#E2DFD7] bg-white text-[#0C0C0E] hover:border-[#0C0C0E] dark:border-[#242429] dark:bg-[#111114] dark:text-[#F5F4F0]"
-            >
-              {theme === 'light' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
-            </button>
+              <button
+                type="button"
+                onClick={() => setLang((v) => (v === 'zh' ? 'en' : 'zh'))}
+                title="Toggle 简体中文 / English (L)"
+                className="inline-flex h-8 items-center gap-1 border border-[#E2DFD7] bg-white px-1.5 font-mono text-[11px] font-semibold text-[#0C0C0E] hover:border-[#0C0C0E] sm:px-2 dark:border-[#242429] dark:bg-[#111114] dark:text-[#F5F4F0]"
+              >
+                <Languages className="h-3.5 w-3.5" />
+                {lang === 'zh' ? 'EN' : '中文'}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setCalibrationOpen(true)}
-              title="Engine Calibration & Offline FX (G)"
-              aria-label="Engine Settings"
-              className="flex h-8 w-8 items-center justify-center border border-[#E2DFD7] bg-white text-[#0C0C0E] hover:border-[#0C0C0E] dark:border-[#242429] dark:bg-[#111114] dark:text-[#F5F4F0]"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-            </button>
+              <button
+                type="button"
+                onClick={() => setTheme((v) => (v === 'light' ? 'dark' : 'light'))}
+                title="Toggle Light / Dark Theme (T)"
+                aria-label="Toggle theme"
+                className="flex h-8 w-8 items-center justify-center border border-[#E2DFD7] bg-white text-[#0C0C0E] hover:border-[#0C0C0E] dark:border-[#242429] dark:bg-[#111114] dark:text-[#F5F4F0]"
+              >
+                {theme === 'light' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setShortcutsOpen(true)}
-              title="Keyboard Shortcuts (?)"
-              aria-label="Shortcuts"
-              className="hidden h-8 w-8 items-center justify-center border border-[#E2DFD7] bg-white text-[#0C0C0E] hover:border-[#0C0C0E] sm:flex dark:border-[#242429] dark:bg-[#111114] dark:text-[#F5F4F0]"
-            >
-              <Keyboard className="h-3.5 w-3.5" />
-            </button>
+              <button
+                type="button"
+                onClick={() => setCalibrationOpen(true)}
+                title="Engine Calibration & Offline FX (G)"
+                aria-label="Engine Settings"
+                className="flex h-8 w-8 items-center justify-center border border-[#E2DFD7] bg-white text-[#0C0C0E] hover:border-[#0C0C0E] dark:border-[#242429] dark:bg-[#111114] dark:text-[#F5F4F0]"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+              </button>
 
-            <button
-              type="button"
-              onClick={handleInstallButtonClick}
-              title={isStandalone ? copy.installedAppBtn : copy.installAppBtn}
-              className={`hidden h-8 items-center gap-1.5 border px-2.5 text-[11px] font-semibold transition-colors md:inline-flex ${
-                isStandalone
-                  ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D] dark:border-[#22C55E]/35 dark:bg-[#22C55E]/10 dark:text-[#4ADE80]'
-                  : 'border-[#E2DFD7] bg-white text-[#0C0C0E] hover:border-[#0C0C0E] dark:border-[#242429] dark:bg-[#111114] dark:text-[#F5F4F0]'
-              }`}
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>{isStandalone ? copy.installedAppBtn : copy.installAppBtn}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setShortcutsOpen(true)}
+                title="Keyboard Shortcuts (?)"
+                aria-label="Shortcuts"
+                className="hidden h-8 w-8 items-center justify-center border border-[#E2DFD7] bg-white text-[#0C0C0E] hover:border-[#0C0C0E] sm:flex dark:border-[#242429] dark:bg-[#111114] dark:text-[#F5F4F0]"
+              >
+                <Keyboard className="h-3.5 w-3.5" />
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setShareOpen(true)}
-              disabled={report.assassins.length === 0}
-              className="inline-flex h-8 items-center gap-1.5 bg-[#0C0C0E] px-3 text-[11.5px] font-semibold text-[#F7F6F2] transition-opacity hover:opacity-85 disabled:opacity-40 dark:bg-[#F5F4F0] dark:text-[#09090B]"
-            >
-              <ImageIcon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{copy.shareCardBtn}</span>
-            </button>
+              <button
+                type="button"
+                onClick={handleInstallButtonClick}
+                title={isStandalone ? copy.installedAppBtn : copy.installAppBtn}
+                className={`hidden h-8 items-center gap-1.5 border px-2.5 text-[11px] font-semibold transition-colors md:inline-flex ${
+                  isStandalone
+                    ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D] dark:border-[#22C55E]/35 dark:bg-[#22C55E]/10 dark:text-[#4ADE80]'
+                    : 'border-[#E2DFD7] bg-white text-[#0C0C0E] hover:border-[#0C0C0E] dark:border-[#242429] dark:bg-[#111114] dark:text-[#F5F4F0]'
+                }`}
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{isStandalone ? copy.installedAppBtn : copy.installAppBtn}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                disabled={report.assassins.length === 0}
+                aria-label={copy.shareCardBtn}
+                className="inline-flex h-8 items-center gap-1.5 bg-[#0C0C0E] px-2.5 text-[11.5px] font-semibold text-[#F7F6F2] transition-opacity hover:opacity-85 disabled:opacity-40 sm:px-3 dark:bg-[#F5F4F0] dark:text-[#09090B]"
+              >
+                <ImageIcon className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{copy.shareCardBtn}</span>
+              </button>
+            </div>
           </div>
         </div>
       </header>
 
       {/* ================= MAIN BROADSHEET CONTAINER ================= */}
-      <main className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6">
+      <main className="mx-auto max-w-[1440px] px-3 py-4 sm:px-6 sm:py-5">
         {/* Subtle Editorial Demo Context Bar */}
         {demoSource && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border border-[#E2DFD7] bg-[#F0EEE7] px-3.5 py-2 text-[12px] text-[#3F3E3A] dark:border-[#242429] dark:bg-[#141418] dark:text-[#B4B2AA]">
-            <span>{demoSource === 'cn' ? copy.demoBannerCn : copy.demoBannerGlobal}</span>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border border-[#E2DFD7] bg-[#F0EEE7] px-3 py-2 text-[12px] text-[#3F3E3A] sm:px-3.5 dark:border-[#242429] dark:bg-[#141418] dark:text-[#B4B2AA]">
+            <span className="leading-snug">{demoSource === 'cn' ? copy.demoBannerCn : copy.demoBannerGlobal}</span>
             <button
               type="button"
               onClick={() => {
                 setFiles([]);
                 setDemoSource(null);
               }}
-              className="inline-flex shrink-0 items-center gap-1 border border-[#0C0C0E] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#0C0C0E] hover:bg-[#0C0C0E] hover:text-[#F7F6F2] dark:border-[#71717A] dark:text-[#F5F4F0]"
+              className="inline-flex min-h-[32px] shrink-0 items-center gap-1 border border-[#0C0C0E] px-2.5 py-1 font-mono text-[10.5px] font-semibold text-[#0C0C0E] hover:bg-[#0C0C0E] hover:text-[#F7F6F2] dark:border-[#71717A] dark:text-[#F5F4F0]"
             >
               <X className="h-3 w-3" />
               {copy.clearAndUpload}
@@ -612,16 +736,16 @@ export function App() {
         {/* ================= 4-COLUMN ARCHITECTURAL KPI LEDGER STRIP ================= */}
         <section className="grid grid-cols-1 divide-y divide-[#E2DFD7] border border-[#E2DFD7] bg-white sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x dark:divide-[#242429] dark:border-[#242429] dark:bg-[#111114]">
           {/* Col 1: Annual Hidden Drain (Signal Vermilion) */}
-          <div className="p-4 sm:p-5">
-            <div className="flex items-center justify-between">
+          <div className="p-3.5 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#78756E]">
                 {copy.kpiDrainLabel}
               </span>
-              <span className="font-mono text-[10px] text-[#78756E] tabular-nums">
+              <span className="shrink-0 font-mono text-[10px] text-[#78756E] tabular-nums">
                 {report.dateRange.start.slice(0, 7)}–{report.dateRange.end.slice(0, 7)}
               </span>
             </div>
-            <div className="mt-2 font-mono text-[34px] font-bold leading-none tracking-tight tabular-nums text-[#DC2626] dark:text-[#EF4444]">
+            <div className="mt-2 font-mono text-[28px] font-bold leading-none tracking-tight tabular-nums text-[#DC2626] sm:text-[34px] dark:text-[#EF4444]">
               {formatMoney(report.annualizedDrainBase, cur, { decimals: 0 })}
             </div>
             <p className="mt-2 text-[12px] text-[#5C5A54] tabular-nums dark:text-[#A1A1AA]">
@@ -630,12 +754,12 @@ export function App() {
           </div>
 
           {/* Col 2: Traps Caught */}
-          <div className="border-t border-[#E2DFD7] p-4 sm:border-l sm:border-t-0 sm:p-5 lg:border-l-0 dark:border-[#242429]">
+          <div className="p-3.5 sm:border-l sm:border-[#E2DFD7] sm:p-5 lg:border-l-0 dark:border-[#242429]">
             <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#78756E]">
               {copy.kpiTrapsLabel}
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="font-mono text-[34px] font-bold leading-none tabular-nums text-[#0C0C0E] dark:text-[#F5F4F0]">
+              <span className="font-mono text-[28px] font-bold leading-none tabular-nums text-[#0C0C0E] sm:text-[34px] dark:text-[#F5F4F0]">
                 {totalTraps}
               </span>
               <span className="font-mono text-[11px] font-semibold text-[#DC2626] dark:text-[#F87171]">
@@ -673,14 +797,14 @@ export function App() {
           </div>
 
           {/* Col 3: Saved This Year (Cleared Forest) */}
-          <div className="border-t border-[#E2DFD7] p-4 sm:p-5 lg:border-t-0 dark:border-[#242429]">
+          <div className="p-3.5 sm:border-t sm:border-[#E2DFD7] sm:p-5 lg:border-t-0 dark:border-[#242429]">
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#15803D] dark:text-[#4ADE80]">
                 {copy.kpiSavedLabel}
               </span>
               <Scissors className="h-3.5 w-3.5 text-[#15803D] dark:text-[#4ADE80]" />
             </div>
-            <div className="mt-2 font-mono text-[34px] font-bold leading-none tracking-tight tabular-nums text-[#15803D] dark:text-[#22C55E]">
+            <div className="mt-2 font-mono text-[28px] font-bold leading-none tracking-tight tabular-nums text-[#15803D] sm:text-[34px] dark:text-[#22C55E]">
               {formatMoney(savedThisYearBase, cur, { decimals: 0 })}
             </div>
             <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-[#5C5A54] dark:text-[#A1A1AA]">
@@ -700,7 +824,7 @@ export function App() {
           <button
             type="button"
             onClick={() => setDedupOpen(true)}
-            className="group border-t border-[#E2DFD7] p-4 text-left transition-colors hover:bg-[#FAF9F5] sm:border-l sm:p-5 lg:border-l-0 lg:border-t-0 dark:border-[#242429] dark:hover:bg-[#16161B]"
+            className="group p-3.5 text-left transition-colors hover:bg-[#FAF9F5] sm:border-l sm:border-t sm:border-[#E2DFD7] sm:p-5 lg:border-l-0 lg:border-t-0 dark:border-[#242429] dark:hover:bg-[#16161B]"
           >
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#78756E]">
@@ -709,7 +833,7 @@ export function App() {
               <ArrowRightLeft className="h-3.5 w-3.5 text-[#78756E] transition-transform group-hover:translate-x-0.5" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="font-mono text-[34px] font-bold leading-none tabular-nums text-[#0C0C0E] dark:text-[#F5F4F0]">
+              <span className="font-mono text-[28px] font-bold leading-none tabular-nums text-[#0C0C0E] sm:text-[34px] dark:text-[#F5F4F0]">
                 {report.dedupRecords.length}
               </span>
               <span className="font-mono text-[11px] text-[#5C5A54] dark:text-[#A1A1AA]">
@@ -846,23 +970,23 @@ export function App() {
                     )}
                   </div>
 
-                  <div className="flex flex-1 items-center justify-end gap-2 sm:flex-initial">
-                    <div className="relative min-w-[170px] flex-1 sm:w-[210px]">
-                      <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#78756E]" />
+                  <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
+                    <div className="relative min-w-0 flex-1 sm:w-[210px]">
+                      <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#78756E] sm:top-2" />
                       <input
                         ref={searchInputRef}
                         type="text"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder={copy.searchPlaceholder}
-                        className="w-full border border-[#E2DFD7] bg-[#F7F6F2] py-1.5 pl-8 pr-2 text-[11.5px] text-[#0C0C0E] placeholder-[#78756E] focus:border-[#0C0C0E] focus:outline-none dark:border-[#2C2C33] dark:bg-[#18181C] dark:text-[#F5F4F0]"
+                        className="h-9 w-full border border-[#E2DFD7] bg-[#F7F6F2] pl-8 pr-2 text-[12px] text-[#0C0C0E] placeholder-[#78756E] focus:border-[#0C0C0E] focus:outline-none sm:h-auto sm:py-1.5 sm:text-[11.5px] dark:border-[#2C2C33] dark:bg-[#18181C] dark:text-[#F5F4F0]"
                       />
                     </div>
                     <select
                       aria-label="Sort assassins"
                       value={sortMode}
                       onChange={(e) => setSortMode(e.target.value as SortMode)}
-                      className="border border-[#E2DFD7] bg-[#F7F6F2] px-2 py-1.5 text-[11.5px] font-medium text-[#0C0C0E] focus:outline-none dark:border-[#2C2C33] dark:bg-[#18181C] dark:text-[#F5F4F0]"
+                      className="h-9 shrink-0 border border-[#E2DFD7] bg-[#F7F6F2] px-2 text-[12px] font-medium text-[#0C0C0E] focus:outline-none sm:h-auto sm:py-1.5 sm:text-[11.5px] dark:border-[#2C2C33] dark:bg-[#18181C] dark:text-[#F5F4F0]"
                     >
                       <option value="drain">{copy.sortDrain}</option>
                       <option value="risk">{copy.sortRisk}</option>
@@ -891,16 +1015,6 @@ export function App() {
                         defaultExpanded={idx === 0 && params.get('expand') === 'first'}
                       />
                     ))}
-                    {selectedCategory && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedCategory(null)}
-                        className="inline-flex items-center gap-1 border border-[#DC2626] bg-[#FEF2F2] px-2 py-1 text-[11px] font-semibold text-[#DC2626] dark:border-[#EF4444]/40 dark:bg-[#EF4444]/15 dark:text-[#F87171]"
-                      >
-                        {tCat(selectedCategory, lang)}
-                        <X className="h-3 w-3" />
-                      </button>
-                    )}
                   </div>
                 )}
               </>
@@ -933,7 +1047,7 @@ export function App() {
           </div>
 
           {/* Right 4-Col Tactical Rail */}
-          <div className="lg:col-span-4">
+          <div id="subhunter-intake-rail" className="scroll-mt-24 lg:col-span-4">
             <IntakeRail
               report={report}
               parsedFiles={parsedFiles}
@@ -963,12 +1077,14 @@ export function App() {
         </div>
 
         {/* Broadsheet Colophon Footer */}
-        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2DFD7] pt-4 font-mono text-[11px] text-[#78756E] dark:border-[#242429]">
+        <footer className="mt-8 flex flex-col gap-2 border-t border-[#E2DFD7] pt-4 font-mono text-[11px] text-[#78756E] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between dark:border-[#242429]">
           <span>
-            SUBHUNTER v0.2.0 · MIT OPEN SOURCE ·{' '}
-            {isZh ? '纯确定性时间序列金融引擎，支持离线 PWA 与微信 .xlsx，零数据上传' : 'Pure Deterministic TypeScript Engine · Offline PWA · Native WeChat .xlsx · Zero Cloud'}
+            SUBHUNTER v0.3.0 · MIT OPEN SOURCE ·{' '}
+            {isZh
+              ? '纯确定性时间序列金融引擎，支持加密 .ZIP 本地解密、离线 PWA 与微信 .xlsx，零数据上传'
+              : 'Pure Deterministic TypeScript Engine · Encrypted .ZIP Local Unpacker · Offline PWA · Native WeChat .xlsx · Zero Cloud'}
           </span>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <a
               href="https://github.com/xixihhhh/subhunter"
               target="_blank"
@@ -978,7 +1094,14 @@ export function App() {
               GitHub
             </a>
             <span>·</span>
-            <span>npx subhunter scan ./bills/</span>
+            <a
+              href="https://github.com/xixihhhh/subhunter/releases/tag/v0.3.0"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="break-all hover:text-[#0C0C0E] hover:underline dark:hover:text-[#F5F4F0]"
+            >
+              CLI Release v0.3.0 (.tgz)
+            </a>
           </div>
         </footer>
       </main>
@@ -1022,9 +1145,20 @@ export function App() {
         onTriggerNativeInstall={() => void handleTriggerNativeInstall()}
       />
 
+      <ZipPasswordModal
+        fileName={pendingZips[0]?.fileName ?? null}
+        entryNames={pendingZips[0]?.entryNames ?? []}
+        queueRemaining={Math.max(0, pendingZips.length - 1)}
+        lang={lang}
+        error={zipPasswordError}
+        busy={zipDecryptBusy}
+        onSubmit={(pw) => void handleZipPasswordSubmit(pw)}
+        onClose={handleCloseZipModal}
+      />
+
       {/* Subtle Toast */}
       {toast && (
-        <div className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 border border-[#0C0C0E] bg-[#0C0C0E] px-4 py-2 font-mono text-[12px] text-[#F7F6F2] shadow-lg dark:border-[#F5F4F0] dark:bg-[#F5F4F0] dark:text-[#09090B]">
+        <div className="fixed bottom-5 left-1/2 z-50 w-[calc(100%-24px)] max-w-md -translate-x-1/2 border border-[#0C0C0E] bg-[#0C0C0E] px-4 py-2 text-center font-mono text-[12px] text-[#F7F6F2] shadow-lg sm:w-auto dark:border-[#F5F4F0] dark:bg-[#F5F4F0] dark:text-[#09090B]">
           {toast}
         </div>
       )}

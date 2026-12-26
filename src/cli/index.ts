@@ -21,7 +21,9 @@ import {
   type UiLang,
 } from '../engine/index';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
+const RELEASE_TGZ_URL =
+  'https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz';
 
 interface CliOptions {
   command: string;
@@ -248,11 +250,11 @@ function printHelp(): string {
     '  -h, --help                                Show this help',
     '',
     'EXAMPLES:',
-    '  npx subhunter scan ./bills/ --lang zh --currency CNY',
-    '  npx subhunter scan ./wechat.xlsx ./alipay.csv --format markdown --out audit.md',
-    '  npx subhunter demo cn --lang zh',
-    '  npx subhunter demo global --currency USD --format json',
-    '  npx subhunter guides adobe',
+    `  npx -y --package ${RELEASE_TGZ_URL} subhunter scan ./bills/ --lang zh --currency CNY`,
+    `  npx -y --package ${RELEASE_TGZ_URL} subhunter scan ./wechat.xlsx ./alipay.csv --format markdown --out audit.md`,
+    `  npx -y --package ${RELEASE_TGZ_URL} subhunter demo cn --lang zh`,
+    `  npx -y --package ${RELEASE_TGZ_URL} subhunter demo global --currency USD --format json`,
+    `  npx -y --package ${RELEASE_TGZ_URL} subhunter guides adobe`,
   ].join('\n');
 }
 

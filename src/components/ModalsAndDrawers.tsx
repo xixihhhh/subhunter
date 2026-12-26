@@ -1,5 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRightLeft, CheckCircle2, Download, Laptop, RotateCcw, ShieldCheck, Smartphone, X } from 'lucide-react';
+import {
+  ArrowRightLeft,
+  CheckCircle2,
+  Download,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Laptop,
+  Lock,
+  RotateCcw,
+  ShieldCheck,
+  Smartphone,
+  X,
+} from 'lucide-react';
 import { DEFAULT_FX_RATES_TO_CNY, formatMoney, SUPPORTED_CURRENCIES } from '../engine/fx';
 import { parseMappedCsvRows } from '../engine/parsers';
 import {
@@ -942,6 +955,179 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
             </>
           )}
         </div>
+      </div>
+    </div>
+  );
+};
+
+/* ============================================================================
+ * 7. Password-Protected .ZIP Direct Local Unpacker Modal
+ * ============================================================================ */
+interface ZipPasswordModalProps {
+  fileName: string | null;
+  entryNames?: string[];
+  queueRemaining?: number;
+  lang: UiLang;
+  error: string | null;
+  busy: boolean;
+  onSubmit: (password: string) => void;
+  onClose: () => void;
+}
+
+export const ZipPasswordModal: React.FC<ZipPasswordModalProps> = ({
+  fileName,
+  entryNames = [],
+  queueRemaining = 0,
+  lang,
+  error,
+  busy,
+  onSubmit,
+  onClose,
+}) => {
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (fileName) {
+      setPassword('');
+      setShowPassword(false);
+      setTimeout(() => inputRef.current?.focus(), 40);
+    }
+  }, [fileName]);
+
+  if (!fileName) return null;
+
+  const copy = UI_COPY[lang];
+  const isZh = lang === 'zh';
+
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!password.trim() || busy) return;
+    onSubmit(password.trim());
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[1px]"
+      onClick={busy ? undefined : onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={copy.zipModalTitle}
+        data-testid="zip-password-modal"
+        className="w-full max-w-md border border-[#0C0C0E] bg-[#F7F6F2] dark:border-[#3F3F46] dark:bg-[#09090B]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-2 border-b-2 border-[#0C0C0E] bg-white px-4 py-3.5 sm:px-5 dark:border-[#3F3F46] dark:bg-[#111114]">
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#15803D] dark:text-[#4ADE80]">
+              <Lock className="h-3 w-3 shrink-0" />
+              <span>{isZh ? '本地内存解密 · 零上传' : 'LOCAL RAM DECRYPTION · ZERO UPLOAD'}</span>
+            </div>
+            <h2 className="mt-0.5 font-serif text-[18px] font-bold text-[#0C0C0E] dark:text-[#F5F4F0]">
+              {copy.zipModalTitle}
+            </h2>
+          </div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onClose}
+            aria-label="Close"
+            className="border border-[#E2DFD7] p-1 text-[#4A4945] hover:border-[#0C0C0E] disabled:opacity-40 dark:border-[#2C2C33] dark:text-[#A1A1AA]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleFormSubmit} className="space-y-4 p-4 sm:p-5">
+          {/* File Metadata Strip */}
+          <div className="border border-[#E2DFD7] bg-white px-3 py-2.5 dark:border-[#242429] dark:bg-[#111114]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate font-mono text-[11.5px] font-bold text-[#0C0C0E] dark:text-[#F5F4F0]" title={fileName}>
+                {fileName}
+              </span>
+              {queueRemaining > 0 && (
+                <span className="shrink-0 border border-[#E2DFD7] bg-[#F7F6F2] px-1.5 py-0.5 font-mono text-[10px] text-[#5C5A54] dark:border-[#2C2C33] dark:bg-[#18181C] dark:text-[#A1A1AA]">
+                  +{queueRemaining} {isZh ? '待解密' : 'more'}
+                </span>
+              )}
+            </div>
+            {entryNames.length > 0 && (
+              <div className="mt-1 truncate font-mono text-[10.5px] text-[#78756E]" title={entryNames.join(', ')}>
+                {isZh ? '内含账单：' : 'Contains: '}
+                {entryNames.join(', ')}
+              </div>
+            )}
+          </div>
+
+          <p className="text-[12px] leading-relaxed text-[#4A4945] dark:text-[#A1A1AA]">
+            {copy.zipModalSubtitle}
+          </p>
+
+          <div>
+            <label htmlFor="subhunter-zip-password" className="block text-[12px] font-semibold text-[#0C0C0E] dark:text-[#F5F4F0]">
+              {copy.zipPasswordLabel}
+            </label>
+            <div className="relative mt-1.5">
+              <KeyRound className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#78756E]" />
+              <input
+                ref={inputRef}
+                id="subhunter-zip-password"
+                type={showPassword ? 'text' : 'password'}
+                inputMode="text"
+                autoComplete="off"
+                spellCheck={false}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={copy.zipPasswordPlaceholder}
+                disabled={busy}
+                className="h-11 w-full border border-[#0C0C0E]/35 bg-white pl-9 pr-10 font-mono text-[15px] tracking-widest text-[#0C0C0E] placeholder:tracking-normal placeholder:text-[#A8A49B] focus:border-[#0C0C0E] focus:outline-none dark:border-[#3F3F46] dark:bg-[#111114] dark:text-[#F5F4F0] dark:focus:border-[#F5F4F0]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center text-[#5C5A54] hover:text-[#0C0C0E] dark:text-[#A1A1AA] dark:hover:text-[#F5F4F0]"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+            <p className="mt-1.5 font-mono text-[10.5px] text-[#78756E]">
+              {isZh
+                ? '提示：打开微信「微信支付」聊天记录或支付宝消息通知即可复制 6 位数字密码。'
+                : 'Tip: Check the WeChat Pay chat message or Alipay notification for the 6-digit password.'}
+            </p>
+          </div>
+
+          {error && (
+            <div
+              role="alert"
+              className="border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-medium text-[#DC2626] dark:border-[#EF4444]/40 dark:bg-[#EF4444]/15 dark:text-[#FCA5A5]"
+            >
+              {error}
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2 border-t border-[#E2DFD7] pt-3 dark:border-[#242429]">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onClose}
+              className="min-h-[40px] border border-[#E2DFD7] bg-white px-4 py-2 text-[12px] font-medium text-[#4A4945] hover:border-[#0C0C0E] disabled:opacity-40 dark:border-[#2C2C33] dark:bg-[#111114] dark:text-[#A1A1AA]"
+            >
+              {isZh ? '取消' : 'Cancel'}
+            </button>
+            <button
+              type="submit"
+              disabled={busy || password.trim().length === 0}
+              className="min-h-[40px] bg-[#0C0C0E] px-4 py-2 text-[12.5px] font-semibold text-[#F7F6F2] transition-opacity hover:opacity-85 disabled:opacity-40 dark:bg-[#F5F4F0] dark:text-[#09090B]"
+            >
+              {busy ? copy.zipUnlockingBtn : copy.zipUnlockBtn}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

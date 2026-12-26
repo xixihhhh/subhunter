@@ -1,20 +1,23 @@
-# SubHunter (刺客猎手) v0.2.0
+# SubHunter (刺客猎手) v0.3.0
 
-> 100% local-first offline subscription assassin & stealth price-hike radar for WeChat Pay (.xlsx / .csv), Alipay (GB18030 / UTF-8 CSV), and global bank/credit-card CSVs.
+> 100% local-first offline subscription assassin & stealth price-hike radar for encrypted WeChat Pay / Alipay (`.zip` / `.xlsx` / `.csv`), and global bank/credit-card CSVs.
 
 - Live Offline PWA: https://xixihhhh.github.io/subhunter/
 - Repository: https://github.com/xixihhhh/subhunter
 - Releases: https://github.com/xixihhhh/subhunter/releases
+- Official CLI Tarball (v0.3.0): https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz
 - License: MIT (Free, Open Source)
 
 ## Privacy & Architecture
 
 - Zero bank passwords, zero Plaid/OAuth links, zero cloud upload, zero telemetry.
-- Runs 100% offline in browser RAM as an installable Progressive Web App (Service Worker cache-first) or locally via Node CLI (`npx subhunter`).
+- Interactive Live Zero-Upload Privacy Audit popover backed by browser `PerformanceObserver` (`Uploaded Bytes: 0 B · External Requests: 0`).
+- Runs 100% offline in browser RAM as an installable Progressive Web App (Service Worker cache-first) or locally via Node CLI using the official GitHub Release `.tgz` tarball.
 - Pure deterministic TypeScript financial time-series engine — zero LLM hallucinations.
 
 ## Supported Statement Formats
 
+- **Encrypted WeChat Pay & Alipay `.zip`**: Pure-JS local RAM unpacker supporting both PKWARE ZipCrypto (WeChat/Alipay default) and AES-256 — drop the password-protected `.zip` directly and enter the 6-digit password.
 - **WeChat Pay (微信支付)**: Native pure-JS `.xlsx` spreadsheet parser (ZIP + DEFLATE + XML + Excel serial dates + metadata preamble handling) AND `.csv`.
 - **Alipay (支付宝)**: Modern & classic `.csv` with automatic `GB18030 / GBK / UTF-8 BOM / UTF-16` decoding.
 - **Global Banks & Cards**: Chase, American Express, Apple Card, Revolut, Wise, Monzo.
@@ -22,22 +25,25 @@
 
 ## Core Capabilities
 
-1. **4 High-Risk Subscription Trap Detectors**:
+1. **Direct Encrypted `.zip` Unpacker & Built-in 3-Step Export Playbook**: Drop WeChat/Alipay 6-digit password `.zip` archives directly with step-by-step export instructions in EN & ZH.
+2. **4 High-Risk Subscription Trap Detectors**:
    - Trial-to-Paid Traps (e.g. ¥1 → ¥28 or $0.99 → $39.99)
    - Stealth Price Hikes (silent mid-year increases ≥10%, configurable)
    - Cross-Platform Duplicate Billing (same service billed across WeChat + Alipay or two cards)
    - Silent Micro-Debit Clusters (recurring password-free micro charges)
-2. **Deterministic Transfer & Refund Deduplication**: Automatically cancels out `银行卡 ↔ 零钱通 / 余额宝`, credit card repayments, closed orders, and ±14-day reversed refunds with a full Dedup Transparency Drawer.
-3. **Annual Category Breakdown Chart**: Interactive Swiss-editorial spending & savings distribution by category.
-4. **1-Click Cancellation Playbooks & Saved Counter**: Step-by-step cancel paths for WeChat, Alipay, Apple ID, and 25+ SaaS portals, with interactive "Mark Killed" tracking.
-5. **Offline Exporters**: Privacy-redacted Share Card PNG (4:5 & 16:9), Markdown, UTF-8 BOM Excel CSV, JSON, and RFC-5545 `.ics` renewal reminder calendar.
+3. **Deterministic Transfer & Refund Deduplication**: Automatically cancels out `银行卡 ↔ 零钱通 / 余额宝`, credit card repayments, closed orders, and ±14-day reversed refunds with a full Dedup Transparency Drawer.
+4. **Annual Category Breakdown Chart & Real 390px Mobile UX**: Interactive Swiss-editorial spending & savings distribution and touch-friendly mobile layout.
+5. **1-Click Cancellation Playbooks & Saved Counter**: Step-by-step cancel paths for WeChat, Alipay, Apple ID, and 25+ SaaS portals, with interactive "Mark Killed" tracking.
+6. **Offline Exporters**: Privacy-redacted Share Card PNG (4:5 & 16:9), Markdown, UTF-8 BOM Excel CSV, JSON, and RFC-5545 `.ics` renewal reminder calendar.
 
-## CLI Quickstart
+## CLI Quickstart (Zero-Hijack Official GitHub Release Tarball)
+
+> Note: The `subhunter` name on the public npmjs registry belongs to an unrelated third-party package. Always run SubHunter CLI directly via the official verified GitHub Release `.tgz` URL below:
 
 ```bash
-npx subhunter scan ./bills/ --lang zh --currency CNY
-npx subhunter scan ./wechat.xlsx ./alipay.csv --format markdown --out audit.md
-npx subhunter demo cn --lang zh
-npx subhunter demo global --currency USD --format json
-npx subhunter guides adobe
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter scan ./bills/ --lang zh --currency CNY
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter scan ./wechat.xlsx ./alipay.csv --format markdown --out audit.md
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter demo cn --lang zh
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter demo global --currency USD --format json
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter guides adobe
 ```

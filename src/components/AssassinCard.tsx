@@ -71,150 +71,155 @@ export const AssassinCard: React.FC<AssassinCardProps> = ({
       }`}
     >
       {/* Main Row */}
-      <div className="p-4 sm:px-5">
-        <div className="flex items-start gap-3.5">
-          {/* Interactive Kill Checkbox */}
-          <button
-            type="button"
-            onClick={() => onToggleKill(assassin.id)}
-            title={isKilled ? copy.killedBadge : copy.markKilled}
-            aria-label={`${isKilled ? copy.killedBadge : copy.markKilled}: ${name}`}
-            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border transition-colors ${
-              isKilled
-                ? 'border-[#15803D] bg-[#15803D] text-white dark:border-[#22C55E] dark:bg-[#22C55E] dark:text-[#09090B]'
-                : 'border-[#0C0C0E]/35 bg-transparent hover:border-[#15803D] dark:border-[#71717A] dark:hover:border-[#22C55E]'
-            }`}
-          >
-            {isKilled && <Check className="h-3.5 w-3.5 stroke-[2.5]" />}
-          </button>
-
-          {/* Identity & Meta */}
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3
-                className={`text-[15px] font-semibold tracking-tight ${
-                  isKilled
-                    ? 'text-[#15803D] line-through dark:text-[#4ADE80]'
-                    : 'text-[#0C0C0E] dark:text-[#F5F4F0]'
-                }`}
-              >
-                {name}
-              </h3>
-
-              {isKilled ? (
-                <span className="inline-flex items-center gap-1 border border-[#15803D]/30 bg-[#F0FDF4] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#15803D] dark:border-[#22C55E]/35 dark:bg-[#22C55E]/15 dark:text-[#4ADE80]">
-                  <Scissors className="h-2.5 w-2.5" />
-                  {copy.killedBadge}
-                </span>
-              ) : (
-                assassin.traps.map((trap) => (
-                  <span
-                    key={trap.type}
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${
-                      trap.severity === 'medium'
-                        ? 'border border-[#D4D0C5] bg-[#F0EEE7] text-[#4A4945] dark:border-[#32323A] dark:bg-[#1E1E24] dark:text-[#B4B2AA]'
-                        : 'border border-[#FECACA] bg-[#FEF2F2] text-[#DC2626] dark:border-[#EF4444]/35 dark:bg-[#EF4444]/15 dark:text-[#F87171]'
-                    }`}
-                  >
-                    {trap.type === 'stealth_price_hike' ? (
-                      <TrendingUp className="h-2.5 w-2.5" />
-                    ) : (
-                      <AlertTriangle className="h-2.5 w-2.5" />
-                    )}
-                    {tTrap(trap.type, lang, true)}
-                  </span>
-                ))
-              )}
-            </div>
-
-            {/* Metadata hairline chips */}
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-[#5C5A54] dark:text-[#A1A1AA]">
-              <span className="font-mono text-[11px] uppercase tracking-wide text-[#0C0C0E] dark:text-[#E4E4E7]">
-                {tCadence(assassin.cadence, lang)}
-              </span>
-              <span className="text-[#C8C4B8] dark:text-[#3F3F46]">·</span>
-              <span>{tCat(assassin.category, lang)}</span>
-              <span className="text-[#C8C4B8] dark:text-[#3F3F46]">·</span>
-              <span className="inline-flex flex-wrap gap-1">
-                {assassin.platforms.map((p) => (
-                  <span
-                    key={p}
-                    className="border border-[#E2DFD7] bg-[#F7F6F2] px-1.5 py-0 text-[11px] text-[#3F3E3A] dark:border-[#2C2C33] dark:bg-[#18181C] dark:text-[#D4D4D8]"
-                  >
-                    {tPlatform(p, lang)}
-                  </span>
-                ))}
-              </span>
-              <span className="text-[#C8C4B8] dark:text-[#3F3F46]">·</span>
-              <span className="tabular-nums">
-                {isZh ? `已扣 ${assassin.chargeCount} 次` : `${assassin.chargeCount} charges`}
-              </span>
-            </div>
-
-            {/* Prominent Trap Alert Callouts */}
-            {assassin.traps.length > 0 && (
-              <div className="mt-2.5 space-y-1.5">
-                {assassin.traps.map((trap) => {
-                  const isPriceDelta = Boolean(trap.priceChange);
-                  return (
-                    <div
-                      key={`${trap.type}-callout`}
-                      className={`flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 text-[12px] ${
-                        isKilled
-                          ? 'bg-[#DCFCE7]/50 text-[#15803D] dark:bg-[#15803D]/15 dark:text-[#86EFAC]'
-                          : trap.severity === 'medium'
-                            ? 'bg-[#F0EEE7] text-[#3F3E3A] dark:bg-[#18181C] dark:text-[#D4D4D8]'
-                            : 'bg-[#FEF2F2] text-[#B91C1C] dark:bg-[#EF4444]/12 dark:text-[#FCA5A5]'
-                      }`}
-                    >
-                      <span className="font-medium leading-snug">
-                        {isZh ? trap.summaryZh : trap.summaryEn}
-                      </span>
-                      {isPriceDelta && trap.priceChange && (
-                        <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums text-[#DC2626] dark:text-[#F87171]">
-                          {formatMoney(trap.priceChange.fromAmount, trap.priceChange.currency)}
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                          {formatMoney(trap.priceChange.toAmount, trap.priceChange.currency)}
-                          <span className="ml-0.5">
-                            (+{trap.priceChange.deltaPct >= 100 ? Math.round(trap.priceChange.deltaPct) : trap.priceChange.deltaPct.toFixed(1)}%)
-                          </span>
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Right Financial Numerals */}
-          <div className="shrink-0 text-right">
-            <div
-              className={`font-mono text-[19px] font-bold leading-none tabular-nums ${
+      <div className="p-3.5 sm:p-4 sm:px-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-3.5">
+          {/* Left + Middle: Checkbox + Identity & Meta */}
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            {/* Interactive Kill Checkbox */}
+            <button
+              type="button"
+              onClick={() => onToggleKill(assassin.id)}
+              title={isKilled ? copy.killedBadge : copy.markKilled}
+              aria-label={`${isKilled ? copy.killedBadge : copy.markKilled}: ${name}`}
+              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border transition-colors ${
                 isKilled
-                  ? 'text-[#15803D] dark:text-[#4ADE80]'
-                  : hasHighTrap
-                    ? 'text-[#DC2626] dark:text-[#F87171]'
-                    : 'text-[#0C0C0E] dark:text-[#F5F4F0]'
+                  ? 'border-[#15803D] bg-[#15803D] text-white dark:border-[#22C55E] dark:bg-[#22C55E] dark:text-[#09090B]'
+                  : 'border-[#0C0C0E]/35 bg-transparent hover:border-[#15803D] dark:border-[#71717A] dark:hover:border-[#22C55E]'
               }`}
             >
-              {formatMoney(assassin.annualizedDrainBase, baseCurrency, { decimals: 0 })}
-              <span className="text-[11px] font-normal text-[#78756E] dark:text-[#71717A]">
-                {copy.annualDrainUnit}
-              </span>
+              {isKilled && <Check className="h-3.5 w-3.5 stroke-[2.5]" />}
+            </button>
+
+            {/* Identity & Meta */}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h3
+                  className={`text-[15px] font-semibold tracking-tight ${
+                    isKilled
+                      ? 'text-[#15803D] line-through dark:text-[#4ADE80]'
+                      : 'text-[#0C0C0E] dark:text-[#F5F4F0]'
+                  }`}
+                >
+                  {name}
+                </h3>
+
+                {isKilled ? (
+                  <span className="inline-flex items-center gap-1 border border-[#15803D]/30 bg-[#F0FDF4] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#15803D] dark:border-[#22C55E]/35 dark:bg-[#22C55E]/15 dark:text-[#4ADE80]">
+                    <Scissors className="h-2.5 w-2.5" />
+                    {copy.killedBadge}
+                  </span>
+                ) : (
+                  assassin.traps.map((trap) => (
+                    <span
+                      key={trap.type}
+                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${
+                        trap.severity === 'medium'
+                          ? 'border border-[#D4D0C5] bg-[#F0EEE7] text-[#4A4945] dark:border-[#32323A] dark:bg-[#1E1E24] dark:text-[#B4B2AA]'
+                          : 'border border-[#FECACA] bg-[#FEF2F2] text-[#DC2626] dark:border-[#EF4444]/35 dark:bg-[#EF4444]/15 dark:text-[#F87171]'
+                      }`}
+                    >
+                      {trap.type === 'stealth_price_hike' ? (
+                        <TrendingUp className="h-2.5 w-2.5" />
+                      ) : (
+                        <AlertTriangle className="h-2.5 w-2.5" />
+                      )}
+                      {tTrap(trap.type, lang, true)}
+                    </span>
+                  ))
+                )}
+              </div>
+
+              {/* Metadata hairline chips */}
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[#5C5A54] sm:gap-x-2.5 dark:text-[#A1A1AA]">
+                <span className="font-mono text-[11px] uppercase tracking-wide text-[#0C0C0E] dark:text-[#E4E4E7]">
+                  {tCadence(assassin.cadence, lang)}
+                </span>
+                <span className="text-[#C8C4B8] dark:text-[#3F3F46]">·</span>
+                <span>{tCat(assassin.category, lang)}</span>
+                <span className="text-[#C8C4B8] dark:text-[#3F3F46]">·</span>
+                <span className="inline-flex flex-wrap gap-1">
+                  {assassin.platforms.map((p) => (
+                    <span
+                      key={p}
+                      className="border border-[#E2DFD7] bg-[#F7F6F2] px-1.5 py-0 text-[11px] text-[#3F3E3A] dark:border-[#2C2C33] dark:bg-[#18181C] dark:text-[#D4D4D8]"
+                    >
+                      {tPlatform(p, lang)}
+                    </span>
+                  ))}
+                </span>
+                <span className="text-[#C8C4B8] dark:text-[#3F3F46]">·</span>
+                <span className="tabular-nums">
+                  {isZh ? `已扣 ${assassin.chargeCount} 次` : `${assassin.chargeCount} charges`}
+                </span>
+              </div>
+
+              {/* Prominent Trap Alert Callouts */}
+              {assassin.traps.length > 0 && (
+                <div className="mt-2.5 space-y-1.5">
+                  {assassin.traps.map((trap) => {
+                    const isPriceDelta = Boolean(trap.priceChange);
+                    return (
+                      <div
+                        key={`${trap.type}-callout`}
+                        className={`flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 text-[12px] ${
+                          isKilled
+                            ? 'bg-[#DCFCE7]/50 text-[#15803D] dark:bg-[#15803D]/15 dark:text-[#86EFAC]'
+                            : trap.severity === 'medium'
+                              ? 'bg-[#F0EEE7] text-[#3F3E3A] dark:bg-[#18181C] dark:text-[#D4D4D8]'
+                              : 'bg-[#FEF2F2] text-[#B91C1C] dark:bg-[#EF4444]/12 dark:text-[#FCA5A5]'
+                        }`}
+                      >
+                        <span className="font-medium leading-snug">
+                          {isZh ? trap.summaryZh : trap.summaryEn}
+                        </span>
+                        {isPriceDelta && trap.priceChange && (
+                          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums text-[#DC2626] dark:text-[#F87171]">
+                            {formatMoney(trap.priceChange.fromAmount, trap.priceChange.currency)}
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                            {formatMoney(trap.priceChange.toAmount, trap.priceChange.currency)}
+                            <span className="ml-0.5">
+                              (+{trap.priceChange.deltaPct >= 100 ? Math.round(trap.priceChange.deltaPct) : trap.priceChange.deltaPct.toFixed(1)}%)
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-            <div className="mt-1 font-mono text-[12px] text-[#5C5A54] tabular-nums dark:text-[#A1A1AA]">
-              {formatMoney(assassin.latestAmount, assassin.latestCurrency)}
-              <span className="text-[11px] text-[#78756E]">
-                {' '}
-                / {assassin.cadence === 'annual' ? (isZh ? '年' : 'yr') : assassin.cadence === 'quarterly' ? (isZh ? '季' : 'qtr') : assassin.cadence === 'weekly' ? (isZh ? '周' : 'wk') : isZh ? '月' : 'mo'}
-              </span>
+          </div>
+
+          {/* Right Financial Numerals (Horizontal footer bar on 390px mobile, right column on sm+) */}
+          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#EFECE4] pt-2.5 sm:block sm:border-t-0 sm:pt-0 sm:text-right dark:border-[#1E1E24]">
+            <div>
+              <div
+                className={`font-mono text-[19px] font-bold leading-none tabular-nums ${
+                  isKilled
+                    ? 'text-[#15803D] dark:text-[#4ADE80]'
+                    : hasHighTrap
+                      ? 'text-[#DC2626] dark:text-[#F87171]'
+                      : 'text-[#0C0C0E] dark:text-[#F5F4F0]'
+                }`}
+              >
+                {formatMoney(assassin.annualizedDrainBase, baseCurrency, { decimals: 0 })}
+                <span className="text-[11px] font-normal text-[#78756E] dark:text-[#71717A]">
+                  {copy.annualDrainUnit}
+                </span>
+              </div>
+              <div className="mt-1 font-mono text-[12px] text-[#5C5A54] tabular-nums dark:text-[#A1A1AA]">
+                {formatMoney(assassin.latestAmount, assassin.latestCurrency)}
+                <span className="text-[11px] text-[#78756E]">
+                  {' '}
+                  / {assassin.cadence === 'annual' ? (isZh ? '年' : 'yr') : assassin.cadence === 'quarterly' ? (isZh ? '季' : 'qtr') : assassin.cadence === 'weekly' ? (isZh ? '周' : 'wk') : isZh ? '月' : 'mo'}
+                </span>
+              </div>
             </div>
 
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
-              className="mt-2 inline-flex items-center gap-1 border border-[#E2DFD7] bg-[#F7F6F2] px-2 py-1 text-[11px] font-medium text-[#272623] transition-colors hover:border-[#0C0C0E] hover:bg-[#0C0C0E] hover:text-[#F7F6F2] dark:border-[#2C2C33] dark:bg-[#18181C] dark:text-[#D4D4D8] dark:hover:border-[#F5F4F0] dark:hover:bg-[#F5F4F0] dark:hover:text-[#09090B]"
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 border border-[#E2DFD7] bg-[#F7F6F2] px-2.5 py-1.5 text-[11px] font-medium text-[#272623] transition-colors hover:border-[#0C0C0E] hover:bg-[#0C0C0E] hover:text-[#F7F6F2] sm:mt-2 sm:min-h-0 sm:px-2 sm:py-1 dark:border-[#2C2C33] dark:bg-[#18181C] dark:text-[#D4D4D8] dark:hover:border-[#F5F4F0] dark:hover:bg-[#F5F4F0] dark:hover:text-[#09090B]"
             >
               {expanded ? copy.collapseTrail : copy.expandTrail}
               {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
@@ -289,8 +294,8 @@ export const AssassinCard: React.FC<AssassinCardProps> = ({
                     {copy.ignoreMerchant}
                   </button>
                 </div>
-                <div className="max-h-44 overflow-y-auto border border-[#E2DFD7] bg-white dark:border-[#242429] dark:bg-[#111114]">
-                  <table className="w-full text-left text-[11px]">
+                <div className="max-h-44 overflow-auto border border-[#E2DFD7] bg-white dark:border-[#242429] dark:bg-[#111114]">
+                  <table className="w-full min-w-[420px] text-left text-[11px]">
                     <thead className="sticky top-0 border-b border-[#E2DFD7] bg-[#F7F6F2] font-mono text-[10px] uppercase text-[#78756E] dark:border-[#242429] dark:bg-[#18181C]">
                       <tr>
                         <th className="px-2.5 py-1.5">{isZh ? '日期' : 'Date'}</th>
@@ -386,7 +391,7 @@ export const AssassinCard: React.FC<AssassinCardProps> = ({
                     }`}
                   >
                     <Scissors className="h-3.5 w-3.5 shrink-0" />
-                    <span className="whitespace-nowrap">
+                    <span className="whitespace-normal text-left sm:whitespace-nowrap">
                       {isKilled
                         ? isZh
                           ? '已斩杀 ✓（点击撤销）'

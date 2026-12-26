@@ -119,7 +119,7 @@ export const CategoryBreakdownChart: React.FC<CategoryBreakdownChartProps> = ({
         </div>
 
         {/* Summary Split Strip */}
-        <div className="mt-4 grid grid-cols-3 divide-x divide-[#E2DFD7] border border-[#E2DFD7] bg-[#FAF9F5] dark:divide-[#242429] dark:border-[#242429] dark:bg-[#16161B]">
+        <div className="mt-4 grid grid-cols-1 divide-y divide-[#E2DFD7] border border-[#E2DFD7] bg-[#FAF9F5] sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#242429] dark:border-[#242429] dark:bg-[#16161B]">
           <div className="px-3 py-2.5">
             <div className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[#78756E]">
               {isZh ? '全部暗扣' : 'TOTAL DETECTED'}

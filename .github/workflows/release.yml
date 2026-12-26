@@ -42,6 +42,7 @@ jobs:
         shell: bash
         run: |
           TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
           mkdir -p release-artifacts
 
           # 1. Standalone CLI bundle tarball
@@ -52,8 +53,15 @@ jobs:
           # 2. Offline self-hosted Web App zip (built docs/)
           (cd docs && zip -rq "../release-artifacts/subhunter-web-offline-${TAG}.zip" .)
 
-          # 3. Checksums
-          (cd release-artifacts && sha256sum "subhunter-cli-${TAG}.tar.gz" "subhunter-web-offline-${TAG}.zip" > SHA256SUMS.txt)
+          # 3. Installable npm pack tarball for zero-hijack `npx -y --package <url> subhunter ...`
+          PACK_TGZ="$(npm pack --pack-destination release-artifacts | tail -n 1)"
+          EXPECTED_TGZ="subhunter-${VERSION}.tgz"
+          if [ "${PACK_TGZ}" != "${EXPECTED_TGZ}" ]; then
+            mv "release-artifacts/${PACK_TGZ}" "release-artifacts/${EXPECTED_TGZ}"
+          fi
+
+          # 4. Checksums
+          (cd release-artifacts && sha256sum "subhunter-cli-${TAG}.tar.gz" "subhunter-web-offline-${TAG}.zip" "${EXPECTED_TGZ}" > SHA256SUMS.txt)
 
           ls -lh release-artifacts/
 
@@ -66,4 +74,5 @@ jobs:
           files: |
             release-artifacts/subhunter-cli-${{ github.ref_name }}.tar.gz
             release-artifacts/subhunter-web-offline-${{ github.ref_name }}.zip
+            release-artifacts/subhunter-*.tgz
             release-artifacts/SHA256SUMS.txt

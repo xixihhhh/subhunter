@@ -13,7 +13,7 @@ body:
       label: Surface
       options:
         - Offline Web App (GitHub Pages / Vite)
-        - CLI (`npx subhunter`)
+        - CLI (GitHub Release .tgz / `dist/cli.js`)
         - Core Financial Engine (`src/engine`)
     validations:
       required: true

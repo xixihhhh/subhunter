@@ -17,6 +17,8 @@ export * from './fx';
 export * from './encoding';
 export * from './csv';
 export * from './xlsx-parser';
+export * from './zip-decrypt';
+export * from './privacy-audit';
 export * from './merchants';
 export * from './cancel-guides';
 export * from './parsers';

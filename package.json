@@ -1,7 +1,7 @@
 {
   "name": "subhunter",
-  "version": "0.2.0",
-  "description": "100% local-first offline subscription assassin & stealth price-hike hunter for WeChat Pay (.xlsx/.csv), Alipay & global bank/credit-card CSVs.",
+  "version": "0.3.0",
+  "description": "100% local-first offline subscription assassin & stealth price-hike hunter for encrypted WeChat Pay / Alipay (.zip/.xlsx/.csv) & global bank/credit-card CSVs.",
   "type": "module",
   "license": "MIT",
   "author": "Xihaha",
@@ -48,19 +48,18 @@
     "test": "vitest run",
     "test:watch": "vitest"
   },
-  "dependencies": {
-    "lucide-react": "^0.511.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
-  },
   "devDependencies": {
     "@types/node": "^22.15.29",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.5.2",
+    "@zip.js/zip.js": "^2.29.0",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.25.5",
+    "lucide-react": "^0.511.0",
     "postcss": "^8.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
