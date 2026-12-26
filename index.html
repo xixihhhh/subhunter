@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SubHunter 刺客猎手 — Offline Subscription Assassin & Stealth Price-Hike Radar</title>
+    <meta
+      name="description"
+      content="100% local-first offline subscription assassin & stealth price-hike hunter for WeChat Pay, Alipay, and global bank/credit-card CSVs. Zero bank passwords, zero cloud upload."
+    />
+    <meta property="og:title" content="SubHunter 刺客猎手 — Local-First Subscription Assassin Radar" />
+    <meta
+      property="og:description"
+      content="Audit WeChat Pay, Alipay & global bank CSVs 100% offline in browser RAM. Catch trial traps, stealth price hikes, duplicate billing, and silent auto-debits."
+    />
+    <meta property="og:image" content="./assets/social-preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script>
+      (function () {
+        try {
+          var q = new URLSearchParams(window.location.search).get('theme');
+          var saved = JSON.parse(localStorage.getItem('subhunter_prefs_v1') || '{}');
+          if (q === 'dark' || (!q && saved.theme === 'dark')) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#F7F6F2] text-[#0C0C0E] dark:bg-[#09090B] dark:text-[#F5F4F0] antialiased selection:bg-[#0C0C0E] selection:text-[#F7F6F2]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

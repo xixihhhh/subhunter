@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: GitHub Discussions (Questions & Ideas)
+    url: https://github.com/xixihhhh/subhunter/discussions
+    about: Ask questions, share new bank CSV formats, or discuss subscription traps.
+  - name: Security / Privacy Report
+    url: https://github.com/xixihhhh/subhunter/security/advisories/new
+    about: Privately report any security or privacy concern.

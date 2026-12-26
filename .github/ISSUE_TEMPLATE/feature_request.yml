@@ -1,0 +1,23 @@
+name: Feature / New Bank Parser Request
+description: Request support for a bank/wallet CSV format, merchant alias, or cancellation playbook
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Request Type
+      options:
+        - New Bank / Credit Card CSV Parser
+        - New Merchant Alias / Bilingual Normalization
+        - Cancellation Playbook Update
+        - Web App / CLI Feature
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Explain what you need and (if requesting a new CSV format) paste an anonymized header row + 2 fake example rows.
+    validations:
+      required: true

@@ -1,0 +1,69 @@
+{
+  "name": "subhunter",
+  "version": "0.1.0",
+  "description": "100% local-first offline subscription assassin & stealth price-hike hunter for WeChat Pay, Alipay & global bank/credit-card CSVs.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Xihaha",
+  "homepage": "https://xixihhhh.github.io/subhunter/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xixihhhh/subhunter.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xixihhhh/subhunter/issues"
+  },
+  "keywords": [
+    "subscription-tracker",
+    "wechat-pay",
+    "alipay",
+    "personal-finance",
+    "local-first",
+    "offline",
+    "privacy",
+    "price-hike-detector",
+    "csv-parser",
+    "rocket-money-alternative",
+    "cli"
+  ],
+  "bin": {
+    "subhunter": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build:web": "node scripts/clean-docs.mjs && vite build",
+    "build:cli": "node scripts/build-cli.mjs",
+    "build": "npm run build:web && npm run build:cli",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.29",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.5.2",
+    "autoprefixer": "^10.4.21",
+    "esbuild": "^0.25.5",
+    "postcss": "^8.5.4",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4"
+  }
+}

@@ -1,0 +1,81 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-[#F7F6F2] text-[#0C0C0E] font-sans;
+  }
+
+  html.dark body {
+    @apply bg-[#09090B] text-[#F5F4F0];
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp Swiss architectural double rule */
+.broadsheet-double-rule {
+  border-top: 2px solid #0C0C0E;
+  border-bottom: 1px solid #E2DFD7;
+  height: 6px;
+}
+
+.dark .broadsheet-double-rule {
+  border-top-color: #3F3F46;
+  border-bottom-color: #242429;
+}
+
+/* Editorial hairlines & tactile scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D4D0C5;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #2C2C33;
+}
+
+/* Range slider minimalist broadsheet look */
+input[type='range'].swiss-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2px;
+  background: #D4D0C5;
+  outline: none;
+}
+
+.dark input[type='range'].swiss-slider {
+  background: #32323A;
+}
+
+input[type='range'].swiss-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  background: #0C0C0E;
+  border: 2px solid #F7F6F2;
+  cursor: pointer;
+}
+
+.dark input[type='range'].swiss-slider::-webkit-slider-thumb {
+  background: #F5F4F0;
+  border: 2px solid #09090B;
+}

@@ -1,0 +1,36 @@
+name: Bug Report
+description: Report a CSV parsing bug, false positive, or UI issue (never attach real private bank statements!)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy reminder:** Please anonymize any CSV rows before pasting them here. Never upload real account numbers, order IDs, or personal names.
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Surface
+      options:
+        - Offline Web App (GitHub Pages / Vite)
+        - CLI (`npx subhunter`)
+        - Core Financial Engine (`src/engine`)
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the expected vs. actual behavior clearly.
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Anonymized CSV Header + 2-3 Sample Rows (optional)
+      render: csv
+  - type: input
+    id: env
+    attributes:
+      label: Browser / Node Version / OS
+      placeholder: "e.g. Chrome 135 on macOS / Node 22 on Windows 11"
