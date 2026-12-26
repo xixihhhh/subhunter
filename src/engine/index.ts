@@ -26,6 +26,8 @@ export * from './dedup';
 export * from './detector';
 export * from './exporters';
 export * from './samples';
+export * from './webview';
+export * from './clipboard-paste';
 
 export function createDefaultConfig(baseCurrency: CurrencyCode = 'CNY'): DetectionConfig {
   const microMaxByBase: Record<CurrencyCode, number> = {

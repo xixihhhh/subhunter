@@ -35,6 +35,7 @@ import {
 import { PrivacyAuditPopover } from './components/PrivacyAuditPopover';
 import { RenewalsPanel } from './components/RenewalsPanel';
 import { TransactionsLedger } from './components/TransactionsLedger';
+import { WebViewGuardBanner } from './components/WebViewGuardBanner';
 import {
   analyzeStatements,
   buildCnDemoFiles,
@@ -44,10 +45,14 @@ import {
   exportAuditJson,
   exportAuditMarkdown,
   exportRenewalsIcs,
+  extractStatementFilesFromClipboard,
   extractStatementsFromZip,
   formatMoney,
   inspectZipArchive,
+  isEditableEventTarget,
   isZipArchiveFile,
+  parsePastedTabularText,
+  registerLaunchQueueConsumer,
   SUPPORTED_CURRENCIES,
   ZipDecryptError,
   type CurrencyCode,
@@ -376,7 +381,7 @@ export function App() {
     [config, demoSource, isZh, showToast]
   );
 
-  const handleAddFiles = async (fileList: FileList | File[]) => {
+  const handleAddFiles = useCallback(async (fileList: FileList | File[], customToast?: string) => {
     const arr = Array.from(fileList);
     if (arr.length === 0) return;
 
@@ -425,7 +430,7 @@ export function App() {
     }
 
     if (readyStatements.length > 0) {
-      commitLoadedStatements(readyStatements);
+      commitLoadedStatements(readyStatements, customToast);
     } else if (zipErrorToast && encryptedQueue.length === 0) {
       showToast(zipErrorToast);
     }
@@ -434,7 +439,75 @@ export function App() {
       setZipPasswordError(null);
       setPendingZips((prev) => [...prev, ...encryptedQueue]);
     }
-  };
+  }, [commitLoadedStatements, copy.zipInvalidFile, copy.zipNoStatements, showToast]);
+
+  // PWA File Handling API (`window.launchQueue`) consumer for .csv / .xlsx / .zip
+  const launchHandlerRef = useRef(handleAddFiles);
+  useEffect(() => {
+    launchHandlerRef.current = handleAddFiles;
+  }, [handleAddFiles]);
+
+  useEffect(() => {
+    registerLaunchQueueConsumer(async (launchedFiles) => {
+      await launchHandlerRef.current(
+        launchedFiles,
+        isZh
+          ? `已通过系统文件关联导入 ${launchedFiles.length} 份本地账单（零上传）`
+          : `Opened ${launchedFiles.length} statement file(s) via PWA File Handler (RAM only)`
+      );
+    });
+  }, [isZh]);
+
+  // Global Ctrl+V / Cmd+V paste support (statement files OR tabular CSV/TSV rows from Excel/Numbers/web tables)
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      if (isEditableEventTarget(event.target)) return;
+      const clipboardData = event.clipboardData;
+      if (!clipboardData) return;
+
+      const pastedFiles = extractStatementFilesFromClipboard(clipboardData);
+      if (pastedFiles.length > 0) {
+        event.preventDefault();
+        void handleAddFiles(
+          pastedFiles,
+          isZh
+            ? `已从剪贴板导入 ${pastedFiles.length} 份本地账单文件（零上传）`
+            : `Loaded ${pastedFiles.length} pasted statement file(s) in RAM`
+        );
+        return;
+      }
+
+      const rawText = clipboardData.getData('text/plain');
+      if (!rawText || !rawText.trim()) return;
+
+      const parsed = parsePastedTabularText(rawText, {
+        baseCurrency: config.baseCurrency,
+        fxRates: config.fxRates,
+      });
+
+      if (parsed.ok && parsed.statement) {
+        event.preventDefault();
+        const fmt = (parsed.delimiter ?? 'csv').toUpperCase();
+        const toastMsg = parsed.needsManualMapping
+          ? isZh
+            ? `已粘贴 ${fmt} 表格，请映射日期/商户/金额列`
+            : `Pasted ${fmt} table — map Date/Merchant/Amount columns`
+          : isZh
+            ? `已从剪贴板解析 ${parsed.rowCount} 条账单记录（${fmt} · 零上传）`
+            : `Parsed ${parsed.rowCount} pasted rows from clipboard (${fmt} · RAM only)`;
+        commitLoadedStatements([parsed.statement], toastMsg);
+      } else if (parsed.reason === 'no_transactions') {
+        showToast(
+          isZh
+            ? '剪贴板表格未识别出有效日期与金额列，可尝试导出 CSV/XLSX 导入'
+            : 'No recognizable date & amount columns found in pasted table'
+        );
+      }
+    };
+
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [commitLoadedStatements, config.baseCurrency, config.fxRates, handleAddFiles, isZh, showToast]);
 
   const handleZipPasswordSubmit = async (password: string) => {
     const current = pendingZips[0];
@@ -571,7 +644,14 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F6F2] text-[#0C0C0E] dark:bg-[#09090B] dark:text-[#F5F4F0]">
+    <div className="subhunter-shell bg-[#F7F6F2] text-[#0C0C0E] dark:bg-[#09090B] dark:text-[#F5F4F0]">
+      <WebViewGuardBanner
+        lang={lang}
+        onCopied={() =>
+          showToast(isZh ? '链接已复制，请粘贴到系统浏览器打开' : 'Link copied — paste into your system browser')
+        }
+      />
+
       {/* ================= BROADSHEET MASTHEAD HEADER ================= */}
       <header className="sticky top-0 z-30 border-b-2 border-[#0C0C0E] bg-[#F7F6F2]/95 backdrop-blur-sm dark:border-[#3F3F46] dark:bg-[#09090B]/95">
         <div className="mx-auto max-w-[1440px] px-3 py-2 sm:px-6 sm:py-0">
@@ -714,7 +794,7 @@ export function App() {
       </header>
 
       {/* ================= MAIN BROADSHEET CONTAINER ================= */}
-      <main className="mx-auto max-w-[1440px] px-3 py-4 sm:px-6 sm:py-5">
+      <main className="mx-auto max-w-[1440px] px-3 pb-24 pt-4 sm:px-6 sm:py-5">
         {/* Subtle Editorial Demo Context Bar */}
         {demoSource && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border border-[#E2DFD7] bg-[#F0EEE7] px-3 py-2 text-[12px] text-[#3F3E3A] sm:px-3.5 dark:border-[#242429] dark:bg-[#141418] dark:text-[#B4B2AA]">
@@ -1156,9 +1236,51 @@ export function App() {
         onClose={handleCloseZipModal}
       />
 
+      {/* Mobile (<640px) Safe-Area Bottom Navigation Bar */}
+      <nav
+        aria-label={isZh ? '移动端底部导航' : 'Mobile workspace navigation'}
+        data-testid="mobile-bottom-nav"
+        className="subhunter-mobile-nav fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 gap-1 border-t-2 border-[#0C0C0E] bg-[#F7F6F2]/95 backdrop-blur-sm sm:hidden dark:border-[#3F3F46] dark:bg-[#09090B]/95"
+      >
+        {(
+          [
+            ['assassins', isZh ? '刺客' : 'Assassins', ListChecks],
+            ['categories', isZh ? '品类' : 'Categories', BarChart3],
+            ['heatmap', isZh ? '热力' : 'Heatmap', Grid],
+            ['renewals', isZh ? '续费' : 'Renewals', CalendarClock],
+            ['ledger', isZh ? '账单' : 'Ledger', Table2],
+          ] as const
+        ).map(([key, label, Icon]) => {
+          const isActive = activeTab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => {
+                setActiveTab(key);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 border px-1 py-1 text-[10px] font-semibold transition-colors ${
+                isActive
+                  ? 'border-[#0C0C0E] bg-[#0C0C0E] text-[#F7F6F2] dark:border-[#F5F4F0] dark:bg-[#F5F4F0] dark:text-[#09090B]'
+                  : 'border-transparent text-[#5C5A54] hover:text-[#0C0C0E] dark:text-[#A1A1AA] dark:hover:text-[#F5F4F0]'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
       {/* Subtle Toast */}
       {toast && (
-        <div className="fixed bottom-5 left-1/2 z-50 w-[calc(100%-24px)] max-w-md -translate-x-1/2 border border-[#0C0C0E] bg-[#0C0C0E] px-4 py-2 text-center font-mono text-[12px] text-[#F7F6F2] shadow-lg sm:w-auto dark:border-[#F5F4F0] dark:bg-[#F5F4F0] dark:text-[#09090B]">
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="subhunter-toast"
+          className="fixed bottom-20 left-1/2 z-50 w-[calc(100%-24px)] max-w-md -translate-x-1/2 border border-[#0C0C0E] bg-[#0C0C0E] px-4 py-2 text-center font-mono text-[12px] text-[#F7F6F2] shadow-lg sm:bottom-5 sm:w-auto dark:border-[#F5F4F0] dark:bg-[#F5F4F0] dark:text-[#09090B]"
+        >
           {toast}
         </div>
       )}

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>404 — SubHunter 刺客猎手</title>
+    <meta name="theme-color" content="#0C0C0E" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <style>
+      :root {
+        --bg: #f7f6f2;
+        --panel: #ffffff;
+        --ink: #0c0c0e;
+        --muted: #5c5a54;
+        --rule: #e2dfd7;
+        --accent: #dc2626;
+      }
+      html.dark {
+        --bg: #09090b;
+        --panel: #111114;
+        --ink: #f5f4f0;
+        --muted: #a1a1aa;
+        --rule: #242429;
+        --accent: #ef4444;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Segoe UI', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .sheet {
+        width: 100%;
+        max-width: 520px;
+        border: 2px solid var(--ink);
+        background: var(--panel);
+        padding: 28px;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 14px;
+        margin-bottom: 20px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        color: var(--accent);
+        border: 1px solid var(--accent);
+        padding: 2px 7px;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 26px;
+        line-height: 1.25;
+      }
+      p {
+        margin: 0 0 12px;
+        font-size: 13.5px;
+        line-height: 1.6;
+        color: var(--muted);
+      }
+      .actions {
+        margin-top: 22px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        padding: 0 16px;
+        text-decoration: none;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        font-weight: 700;
+        border: 1px solid var(--ink);
+        color: var(--ink);
+        background: transparent;
+      }
+      .btn-primary {
+        background: var(--ink);
+        color: var(--bg);
+      }
+      .btn:hover { opacity: 0.85; }
+    </style>
+    <script>
+      (function () {
+        try {
+          var saved = JSON.parse(localStorage.getItem('subhunter_prefs_v1') || '{}');
+          if (saved.theme === 'dark' || (!saved.theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <main class="sheet">
+      <div class="top">
+        <div class="brand">
+          <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="28" height="28" stroke="currentColor" stroke-width="2.2" />
+            <circle cx="16" cy="16" r="7.5" stroke="currentColor" stroke-width="2" />
+            <path d="M16 4v5M16 23v5M4 16h5M23 16h5" stroke="currentColor" stroke-width="2" />
+            <circle cx="16" cy="16" r="2.2" fill="#DC2626" />
+          </svg>
+          <span>SUBHUNTER 刺客猎手</span>
+        </div>
+        <span class="code">ERROR 404</span>
+      </div>
+      <h1>页面未找到 · Page Not Found</h1>
+      <p>你访问的路由不存在或已移动。SubHunter 全部账单审计与解密均在首页本地离线运行，零数据上传。</p>
+      <p>The page you requested does not exist. Return to the local-first offline Subscription Assassin Radar.</p>
+      <div class="actions">
+        <a id="home-link" class="btn btn-primary" href="./">返回 SubHunter 首页 / Back to App</a>
+        <a class="btn" href="https://github.com/xixihhhh/subhunter" rel="noopener noreferrer">GitHub</a>
+      </div>
+      <script>
+        (function () {
+          var a = document.getElementById('home-link');
+          if (a && window.location.pathname.indexOf('/subhunter/') === 0) {
+            a.setAttribute('href', '/subhunter/');
+          }
+        })();
+      </script>
+    </main>
+  </body>
+</html>
