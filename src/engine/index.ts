@@ -1,3 +1,4 @@
+import { applyAliasRulesToTransactions } from './custom-rules';
 import { deduplicateTransactions } from './dedup';
 import { detectSubscriptions } from './detector';
 import { DEFAULT_FX_RATES_TO_CNY, roundMoney } from './fx';
@@ -24,6 +25,8 @@ export * from './cancel-guides';
 export * from './parsers';
 export * from './dedup';
 export * from './detector';
+export * from './custom-rules';
+export * from './currency-export';
 export * from './exporters';
 export * from './samples';
 export * from './webview';
@@ -99,7 +102,7 @@ export function analyzeStatements(
   const rawTransactions: NormalizedTx[] = parsedFiles.flatMap((p) => p.transactions);
 
   const deduped = deduplicateTransactions(rawTransactions, config.refundWindowDays);
-  const allTransactions = deduped.transactions;
+  const allTransactions = applyAliasRulesToTransactions(deduped.transactions, config.customRules);
 
   const activeExpenses = allTransactions.filter((t) => !t.excludedReason && t.direction === 'expense');
   const totalNetSpendBase = roundMoney(activeExpenses.reduce((acc, t) => acc + t.amountInBase, 0));

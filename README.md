@@ -25,23 +25,24 @@
 
 ---
 
-## What's New in v0.3.0
+## What's New in v0.4.0
 
-- **Encrypted WeChat Pay & Alipay `.zip` Direct Unpacker**: Drop password-protected `.zip` bill exports directly (`accept=".csv,.txt,.xlsx,.zip"`), enter the 6-digit password in a local RAM modal (supports both **PKWARE ZipCrypto** used by WeChat Pay and **AES-256**), and run the full assassin audit immediately — zero manual unzipping, zero cloud upload.
-- **Built-in 3-Step Statement Export Playbook**: Collapsible tap-by-tap export guide right inside the upload zone (EN & ZH) covering **WeChat Pay** (`WeChat → Me → Services → Wallet → Bills → FAQ → Download Bills → Personal Reconciliation`), **Alipay**, and **Apple Card / Chase / Bank CSV**.
-- **Clickable Live Zero-Upload Privacy Audit Popover**: Click the masthead `100% LOCAL RAM · ZERO UPLOAD` badge anytime to inspect live `PerformanceObserver` proof (`Uploaded Bytes: 0 B · External Requests: 0`) and Airplane Mode status.
-- **Automatic Browser Language Detection**: Smart precedence `URL ?lang=zh|en` → `localStorage` → `navigator.language` (`zh*` → Chinese, otherwise English).
-- **Real Mobile `390×844` Responsive UX**: Clean stacked KPI strip, single-column assassin cards, touch-friendly upload & export playbook, and verified `0px` horizontal overflow.
-- **Zero-Name-Hijack Official GitHub Release CLI `.tgz`**: Every release publishes a verified, zero-dependency `subhunter-0.3.0.tgz` tarball runnable safely via `npx -y --package <release-tgz-url> subhunter ...`.
+- **Custom Local Rules Engine (`src/engine/custom-rules.ts` + Rules Drawer `R`)**: Refine any real-world edge-case statement directly in the UI —
+  1. **Merge / Alias merchant names** (e.g. map `"APPLE.COM/BILL"` + `"Apple Services"` → `"Apple Services"`);
+  2. **Ignore false-positive recurring items** (e.g. weekly lunch or rent);
+  3. **Pin / force-mark** any merchant as **Monthly / Quarterly / Yearly** recurring directly from row actions or Transactions Ledger;
+  4. Persists automatically in `localStorage` with **1-click Export / Import `subhunter-rules.json`** (100% local, zero cloud).
+- **Multi-Currency Consolidated Dashboard + Next-30-Day Renewal Forecast & Full CSV/Markdown Audit Export (`src/engine/currency-export.ts`)**: Normalize `CNY`, `USD`, `EUR`, `HKD`, `JPY`, and `GBP` subscriptions into your chosen base currency using transparent inline-editable **offline FX rates** (zero network fetch), inspect the crisp **"Next 30 Days Upcoming Charges"** ticker strip, and export 1-click **Full Audit CSV** (UTF-8 BOM for Excel) & **Full Markdown Audit Reports**.
+- **WebView Guard, PWA File Handling & `Ctrl+V` Spreadsheet Paste**: Built-in WeChat/XHS/QQ/Weibo/Lark WebView banner, `file_handlers` + `window.launchQueue` for `.csv`/`.xlsx`/`.zip`, and global `Ctrl+V / Cmd+V` paste from Excel/Numbers/bank tables.
+- **Zero-Name-Hijack Official GitHub Release CLI `.tgz`**: Published at `https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz`.
 
 <details>
-<summary>Previous highlights (v0.2.0)</summary>
+<summary>Previous highlights (v0.3.0 & v0.2.0)</summary>
 
-- **True Offline Installable PWA**: Cache-first Service Worker (`sw.js`), Web App Manifest (`manifest.webmanifest`), bespoke icons, and one-click **"Install Offline App"** header trigger — audit statements even in airplane mode.
-- **Native Pure-JS WeChat Pay `.xlsx` Parser**: Zero external dependencies! Built-in pure-JS ZIP + RFC-1951 DEFLATE + OOXML XML + Excel serial date parser (`src/engine/xlsx-parser.ts`) works identically in Browser RAM and Node CLI.
-- **Interactive Custom CSV Column Mapper**: Preview sample rows with color-coded column role badges and bind `Date / Merchant / Amount / Direction (optional) / Currency (optional)` for any bank CSV worldwide.
-- **Annual Category Breakdown Chart**: Swiss-editorial segmented allocation ribbon + interactive horizontal bars showing annual/monthly spend, trap density, live forest-green killed savings, and click-to-filter drilldowns.
-- **SEO & AI Discovery Kit**: Open Graph & Twitter Cards, `SoftwareApplication` JSON-LD schema, `robots.txt`, `sitemap.xml`, and `llms.txt`.
+- **Encrypted WeChat Pay & Alipay `.zip` Direct Unpacker**: Drop password-protected `.zip` bill exports directly (`accept=".csv,.txt,.xlsx,.zip"`), enter the 6-digit password in a local RAM modal (supports both **PKWARE ZipCrypto** used by WeChat Pay and **AES-256**), and run the full assassin audit immediately — zero manual unzipping, zero cloud upload.
+- **Built-in 3-Step Statement Export Playbook**: Collapsible tap-by-tap export guide right inside the upload zone (EN & ZH) covering **WeChat Pay**, **Alipay**, and **Apple Card / Chase / Bank CSV**.
+- **Clickable Live Zero-Upload Privacy Audit Popover**: Inspect live `PerformanceObserver` proof (`Uploaded Bytes: 0 B · External Requests: 0`) and Airplane Mode status.
+- **True Offline Installable PWA & Native Pure-JS WeChat Pay `.xlsx` Parser**: Cache-first Service Worker (`sw.js`), pure-JS `.xlsx` parser, interactive Custom CSV Column Mapper, and Annual Category Breakdown Chart.
 
 </details>
 
@@ -96,26 +97,26 @@ Audit a folder of bank/wallet statements directly from your terminal using the o
 
 ```bash
 # Run directly via official GitHub Release tarball (zero-hijack, zero runtime dependencies)
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter scan ./bills/ --lang en --currency USD
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --lang en --currency USD
 
 # Audit Chinese WeChat (.xlsx or .csv) + Alipay exports in Chinese table view
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter scan ./wechat.xlsx ./alipay.csv --lang zh --currency CNY
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./wechat.xlsx ./alipay.csv --lang zh --currency CNY
 
 # Export Markdown, JSON, CSV, or .ICS renewal reminders
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter scan ./bills/ --format markdown --out annual-audit.md
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter scan ./bills/ --format json --out audit.json
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter scan ./bills/ --format ics --out renewals.ics
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --format markdown --out annual-audit.md
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --format json --out audit.json
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --format ics --out renewals.ics
 
 # Try the built-in 12-month realistic demo bills instantly (zero CSVs required)
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter demo cn --lang zh
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter demo global --currency USD
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter demo cn --lang zh
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter demo global --currency USD
 
 # Print step-by-step cancellation instructions for any service
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter guides adobe
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter guides wps --lang zh
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter guides adobe
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter guides wps --lang zh
 
 # Strict mode (exits with code 2 if high-risk traps are found — great for annual audit scripts)
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter scan ./bills/ --strict --min-hike 15 --refund-days 14
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --strict --min-hike 15 --refund-days 14
 ```
 
 ---
@@ -129,6 +130,7 @@ npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/
 | `T` | Toggle Alabaster Light / Obsidian Dark theme |
 | `L` | Toggle 简体中文 / English UI |
 | `D` | Open Transfer & Refund Dedup Transparency Drawer |
+| `R` | Open Custom Local Rules Drawer (Merge / Ignore / Pin Cycle) |
 | `S` | Open Redacted Share Card Studio (PNG) |
 | `G` | Open Engine Calibration & Offline FX Rates Drawer |
 | `?` | Open Keyboard Shortcuts Reference |
@@ -142,7 +144,7 @@ git clone https://github.com/xixihhhh/subhunter.git
 cd subhunter
 npm install
 npm run typecheck   # Strict TypeScript check
-npm test            # Run 73 Vitest unit & CLI integration tests
+npm test            # Run 87 Vitest unit & CLI integration tests
 npm run build       # Build offline Web App (docs/) + standalone CLI (dist/cli.js)
 npm run dev         # Start local Vite dev server
 ```

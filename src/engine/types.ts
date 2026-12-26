@@ -1,3 +1,5 @@
+import type { CustomRulesBundle } from './custom-rules';
+
 export type Platform =
   | 'wechat'
   | 'alipay'
@@ -136,6 +138,7 @@ export interface SubscriptionAssassin {
   transactions: NormalizedTx[];
   monthlyBuckets: Record<string, number>; // YYYY-MM -> total in baseCurrency
   priceHikeMonths: string[]; // YYYY-MM where a hike or trial jump occurred
+  isPinnedCadence?: boolean;
 }
 
 export interface DedupRecord {
@@ -207,6 +210,7 @@ export interface DetectionConfig {
   microMaxAmountBase: number; // Default 30 in CNY or equivalent
   microMinCount: number; // Default 3
   ignoredMerchantIds: string[];
+  customRules?: CustomRulesBundle;
 }
 
 export interface MonthlyTimelinePoint {

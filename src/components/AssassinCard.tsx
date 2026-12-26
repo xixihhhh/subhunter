@@ -8,9 +8,12 @@ import {
   Copy,
   ExternalLink,
   EyeOff,
+  GitMerge,
+  Pin,
   Scissors,
   TrendingUp,
 } from 'lucide-react';
+import { cadenceToForcedCadence, type ForcedCadence } from '../engine/custom-rules';
 import { formatMoney } from '../engine/fx';
 import type { CurrencyCode, SubscriptionAssassin, UiLang } from '../engine/types';
 import { tCadence, tCat, tPlatform, tTrap, UI_COPY } from '../i18n/dict';
@@ -21,7 +24,9 @@ interface AssassinCardProps {
   lang: UiLang;
   isKilled: boolean;
   onToggleKill: (id: string) => void;
-  onIgnoreMerchant: (merchantId: string) => void;
+  onIgnoreMerchant: (assassin: SubscriptionAssassin) => void;
+  onMergeMerchant?: (assassin: SubscriptionAssassin) => void;
+  onPinCadence?: (assassin: SubscriptionAssassin, cadence: ForcedCadence) => void;
   defaultExpanded?: boolean;
 }
 
@@ -32,6 +37,8 @@ export const AssassinCard: React.FC<AssassinCardProps> = ({
   isKilled,
   onToggleKill,
   onIgnoreMerchant,
+  onMergeMerchant,
+  onPinCadence,
   defaultExpanded = false,
 }) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
@@ -134,6 +141,12 @@ export const AssassinCard: React.FC<AssassinCardProps> = ({
                 <span className="font-mono text-[11px] uppercase tracking-wide text-[#0C0C0E] dark:text-[#E4E4E7]">
                   {tCadence(assassin.cadence, lang)}
                 </span>
+                {assassin.isPinnedCadence && (
+                  <span className="inline-flex items-center gap-0.5 border border-[#15803D]/35 bg-[#F0FDF4] px-1 py-0 font-mono text-[9.5px] font-bold uppercase text-[#15803D] dark:border-[#22C55E]/35 dark:bg-[#22C55E]/10 dark:text-[#4ADE80]">
+                    <Pin className="h-2.5 w-2.5" />
+                    {isZh ? '已固定周期' : 'PINNED'}
+                  </span>
+                )}
                 <span className="text-[#C8C4B8] dark:text-[#3F3F46]">·</span>
                 <span>{tCat(assassin.category, lang)}</span>
                 <span className="text-[#C8C4B8] dark:text-[#3F3F46]">·</span>
@@ -185,6 +198,44 @@ export const AssassinCard: React.FC<AssassinCardProps> = ({
                       </div>
                     );
                   })}
+                </div>
+              )}
+              {/* Compact Custom Local Rule Quick Actions on Each Row */}
+              {(onMergeMerchant || onPinCadence) && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  {onMergeMerchant && (
+                    <button
+                      type="button"
+                      onClick={() => onMergeMerchant(assassin)}
+                      className="inline-flex items-center gap-1 border border-[#E2DFD7] bg-[#FAF9F5] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#4A4945] hover:border-[#0C0C0E] hover:text-[#0C0C0E] dark:border-[#2C2C33] dark:bg-[#16161B] dark:text-[#A1A1AA] dark:hover:border-[#F5F4F0] dark:hover:text-[#F5F4F0]"
+                    >
+                      <GitMerge className="h-2.5 w-2.5" />
+                      {isZh ? '合并别名' : 'Merge'}
+                    </button>
+                  )}
+                  {onPinCadence && (
+                    <label className="inline-flex items-center gap-1 border border-[#E2DFD7] bg-[#FAF9F5] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#4A4945] dark:border-[#2C2C33] dark:bg-[#16161B] dark:text-[#A1A1AA]">
+                      <Pin className="h-2.5 w-2.5" />
+                      <select
+                        aria-label={isZh ? '手动标周期' : 'Pin cycle'}
+                        value={cadenceToForcedCadence(assassin.cadence)}
+                        onChange={(e) => onPinCadence(assassin, e.target.value as ForcedCadence)}
+                        className="bg-transparent font-mono text-[10px] font-semibold focus:outline-none"
+                      >
+                        <option value="monthly">{isZh ? '月付' : 'Monthly'}</option>
+                        <option value="quarterly">{isZh ? '季付' : 'Quarterly'}</option>
+                        <option value="annual">{isZh ? '年付' : 'Yearly'}</option>
+                      </select>
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onIgnoreMerchant(assassin)}
+                    className="inline-flex items-center gap-1 border border-[#E2DFD7] bg-[#FAF9F5] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#5C5A54] hover:border-[#DC2626] hover:text-[#DC2626] dark:border-[#2C2C33] dark:bg-[#16161B] dark:text-[#A1A1AA] dark:hover:border-[#EF4444] dark:hover:text-[#F87171]"
+                  >
+                    <EyeOff className="h-2.5 w-2.5" />
+                    {isZh ? '忽略' : 'Ignore'}
+                  </button>
                 </div>
               )}
             </div>
@@ -287,7 +338,7 @@ export const AssassinCard: React.FC<AssassinCardProps> = ({
                   </span>
                   <button
                     type="button"
-                    onClick={() => onIgnoreMerchant(assassin.merchantId)}
+                    onClick={() => onIgnoreMerchant(assassin)}
                     className="inline-flex items-center gap-1 text-[11px] text-[#78756E] underline-offset-2 hover:text-[#DC2626] hover:underline"
                   >
                     <EyeOff className="h-3 w-3" />
@@ -403,6 +454,44 @@ export const AssassinCard: React.FC<AssassinCardProps> = ({
                   </button>
                 </div>
               </div>
+              {/* Compact Custom Local Rule Quick Actions on Each Row */}
+              {(onMergeMerchant || onPinCadence) && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  {onMergeMerchant && (
+                    <button
+                      type="button"
+                      onClick={() => onMergeMerchant(assassin)}
+                      className="inline-flex items-center gap-1 border border-[#E2DFD7] bg-[#FAF9F5] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#4A4945] hover:border-[#0C0C0E] hover:text-[#0C0C0E] dark:border-[#2C2C33] dark:bg-[#16161B] dark:text-[#A1A1AA] dark:hover:border-[#F5F4F0] dark:hover:text-[#F5F4F0]"
+                    >
+                      <GitMerge className="h-2.5 w-2.5" />
+                      {isZh ? '合并别名' : 'Merge'}
+                    </button>
+                  )}
+                  {onPinCadence && (
+                    <label className="inline-flex items-center gap-1 border border-[#E2DFD7] bg-[#FAF9F5] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#4A4945] dark:border-[#2C2C33] dark:bg-[#16161B] dark:text-[#A1A1AA]">
+                      <Pin className="h-2.5 w-2.5" />
+                      <select
+                        aria-label={isZh ? '手动标周期' : 'Pin cycle'}
+                        value={cadenceToForcedCadence(assassin.cadence)}
+                        onChange={(e) => onPinCadence(assassin, e.target.value as ForcedCadence)}
+                        className="bg-transparent font-mono text-[10px] font-semibold focus:outline-none"
+                      >
+                        <option value="monthly">{isZh ? '月付' : 'Monthly'}</option>
+                        <option value="quarterly">{isZh ? '季付' : 'Quarterly'}</option>
+                        <option value="annual">{isZh ? '年付' : 'Yearly'}</option>
+                      </select>
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onIgnoreMerchant(assassin)}
+                    className="inline-flex items-center gap-1 border border-[#E2DFD7] bg-[#FAF9F5] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#5C5A54] hover:border-[#DC2626] hover:text-[#DC2626] dark:border-[#2C2C33] dark:bg-[#16161B] dark:text-[#A1A1AA] dark:hover:border-[#EF4444] dark:hover:text-[#F87171]"
+                  >
+                    <EyeOff className="h-2.5 w-2.5" />
+                    {isZh ? '忽略' : 'Ignore'}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>

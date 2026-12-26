@@ -1,11 +1,11 @@
-# SubHunter (刺客猎手) v0.3.0
+# SubHunter (刺客猎手) v0.4.0
 
-> 100% local-first offline subscription assassin & stealth price-hike radar for encrypted WeChat Pay / Alipay (`.zip` / `.xlsx` / `.csv`), and global bank/credit-card CSVs.
+> 100% local-first offline subscription assassin & stealth price-hike radar for encrypted WeChat Pay / Alipay (`.zip` / `.xlsx` / `.csv`), and global bank/credit-card CSVs — featuring a Custom Local Rules Engine, Multi-Currency FX Dashboard, and Next-30-Day Renewal Forecast.
 
 - Live Offline PWA: https://xixihhhh.github.io/subhunter/
 - Repository: https://github.com/xixihhhh/subhunter
 - Releases: https://github.com/xixihhhh/subhunter/releases
-- Official CLI Tarball (v0.3.0): https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz
+- Official CLI Tarball (v0.4.0): https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz
 - License: MIT (Free, Open Source)
 
 ## Privacy & Architecture
@@ -21,29 +21,29 @@
 - **WeChat Pay (微信支付)**: Native pure-JS `.xlsx` spreadsheet parser (ZIP + DEFLATE + XML + Excel serial dates + metadata preamble handling) AND `.csv`.
 - **Alipay (支付宝)**: Modern & classic `.csv` with automatic `GB18030 / GBK / UTF-8 BOM / UTF-16` decoding.
 - **Global Banks & Cards**: Chase, American Express, Apple Card, Revolut, Wise, Monzo.
-- **Any Custom Bank CSV**: Interactive Custom CSV Column Mapper (`Date`, `Merchant`, `Amount`, optional `Direction` & `Currency`).
+- **Any Custom Bank CSV & Clipboard Paste**: Interactive Custom CSV Column Mapper (`Date`, `Merchant`, `Amount`, optional `Direction` & `Currency`) plus `Ctrl+V / Cmd+V` spreadsheet paste.
 
 ## Core Capabilities
 
-1. **Direct Encrypted `.zip` Unpacker & Built-in 3-Step Export Playbook**: Drop WeChat/Alipay 6-digit password `.zip` archives directly with step-by-step export instructions in EN & ZH.
-2. **4 High-Risk Subscription Trap Detectors**:
+1. **Custom Local Rules Engine (`src/engine/custom-rules.ts`)**: Merge/alias merchant names (e.g. `"APPLE.COM/BILL"` + `"Apple Services"` → `"Apple Services"`), ignore false positives (e.g. rent or weekly lunch), pin/force-mark any merchant as Monthly/Quarterly/Yearly recurring right from the UI, persist in `localStorage`, and 1-click Export/Import `subhunter-rules.json` (100% local, zero cloud).
+2. **Multi-Currency Consolidated Dashboard & Next-30-Day Renewal Forecast (`src/engine/currency-export.ts`)**: Normalize `CNY`, `USD`, `EUR`, `HKD`, `JPY`, and `GBP` subscriptions into the chosen base currency with transparent inline-editable offline FX rates (zero network fetch), display a crisp **"Next 30 Days Upcoming Charges / 未来 30 天将扣款"** strip, and export 1-click Full Audit CSV (UTF-8 BOM for Excel) & Full Markdown Audit Reports.
+3. **Direct Encrypted `.zip` Unpacker & Built-in 3-Step Export Playbook**: Drop WeChat/Alipay 6-digit password `.zip` archives directly with step-by-step export instructions in EN & ZH.
+4. **4 High-Risk Subscription Trap Detectors**:
    - Trial-to-Paid Traps (e.g. ¥1 → ¥28 or $0.99 → $39.99)
    - Stealth Price Hikes (silent mid-year increases ≥10%, configurable)
    - Cross-Platform Duplicate Billing (same service billed across WeChat + Alipay or two cards)
    - Silent Micro-Debit Clusters (recurring password-free micro charges)
-3. **Deterministic Transfer & Refund Deduplication**: Automatically cancels out `银行卡 ↔ 零钱通 / 余额宝`, credit card repayments, closed orders, and ±14-day reversed refunds with a full Dedup Transparency Drawer.
-4. **Annual Category Breakdown Chart & Real 390px Mobile UX**: Interactive Swiss-editorial spending & savings distribution and touch-friendly mobile layout.
-5. **1-Click Cancellation Playbooks & Saved Counter**: Step-by-step cancel paths for WeChat, Alipay, Apple ID, and 25+ SaaS portals, with interactive "Mark Killed" tracking.
-6. **Offline Exporters**: Privacy-redacted Share Card PNG (4:5 & 16:9), Markdown, UTF-8 BOM Excel CSV, JSON, and RFC-5545 `.ics` renewal reminder calendar.
+5. **Deterministic Transfer & Refund Deduplication**: Automatically cancels out `银行卡 ↔ 零钱通 / 余额宝`, credit card repayments, closed orders, and ±14-day reversed refunds with a full Dedup Transparency Drawer.
+6. **1-Click Cancellation Playbooks, Category Chart & Offline Exporters**: Step-by-step cancel paths for WeChat, Alipay, Apple ID, and 25+ SaaS portals, Privacy-Redacted Share Card PNG (4:5 & 16:9), Full Markdown Report, UTF-8 BOM Excel CSV, JSON, and RFC-5545 `.ics` renewal reminder calendar.
 
 ## CLI Quickstart (Zero-Hijack Official GitHub Release Tarball)
 
 > Note: The `subhunter` name on the public npmjs registry belongs to an unrelated third-party package. Always run SubHunter CLI directly via the official verified GitHub Release `.tgz` URL below:
 
 ```bash
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter scan ./bills/ --lang zh --currency CNY
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter scan ./wechat.xlsx ./alipay.csv --format markdown --out audit.md
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter demo cn --lang zh
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter demo global --currency USD --format json
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter guides adobe
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --lang zh --currency CNY
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./wechat.xlsx ./alipay.csv --format markdown --out audit.md
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter demo cn --lang zh
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter demo global --currency USD --format json
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter guides adobe
 ```

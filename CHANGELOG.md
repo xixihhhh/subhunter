@@ -4,14 +4,15 @@ All notable changes to **SubHunter (刺客猎手)** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-26
 
 ### Added
+- **Custom Local Rules Engine (`src/engine/custom-rules.ts` + `RulesDrawer`)**: Refine real-world statements right in the UI — merge/alias messy merchant names (e.g. `"APPLE.COM/BILL"` + `"Apple Services"` → `"Apple Services"`), ignore false-positive recurring items (e.g. weekly lunch or rent), pin/force-mark any merchant as Monthly/Quarterly/Yearly recurring directly from row actions or Transactions Ledger, persist in `localStorage`, and 1-click Export/Import `subhunter-rules.json` (100% local, zero cloud).
+- **Multi-Currency Consolidated Dashboard + Next-30-Day Renewal Forecast & Full CSV/Markdown Audit Export (`src/engine/currency-export.ts` + `ForecastAndFxStrip`)**: Normalizes `CNY`, `USD`, `EUR`, `HKD`, `JPY`, and `GBP` subscriptions into the user's chosen base currency with transparent inline-editable offline FX rates (zero network fetch), displays a crisp **"Next 30 Days Upcoming Charges / 未来 30 天将扣款"** strip, and provides 1-click **Full Audit CSV** (UTF-8 BOM for Excel) & **Markdown Report** exports.
 - **In-App WebView Guard Banner**: Detects WeChat (`MicroMessenger`), Xiaohongshu (`XiaoHongShu`/`xhs`), QQ, Weibo, and Lark in-app browsers (or `?webview=1`), rendering a dismissible bilingual top bar with `··· → Open in Browser / 在浏览器打开` guidance and a 1-click Copy Link button.
 - **PWA File Handling API (`file_handlers` + `window.launchQueue`)**: Registered `.csv`, `.xlsx`, and `.zip` file handlers in `manifest.webmanifest` and wired `window.launchQueue` so installed PWA users can open statement files directly with SubHunter.
-- **Global `Ctrl+V / Cmd+V` Statement & Tabular Clipboard Paste**: Paste statement files or copied CSV/TSV/semicolon-delimited rows from Excel, Apple Numbers, Google Sheets, or bank web pages (with or without headers) directly into SubHunter for instant local parsing.
-- **iPhone Safe-Area & Mobile Bottom Navigation**: Added `viewport-fit=cover`, `100dvh` layout sizing, and a touch-safe mobile bottom navigation bar with `padding-bottom: max(8px, env(safe-area-inset-bottom))`.
-- **Security & Hygiene**: Added `.github/workflows/security.yml` (`npm ci && npm audit --audit-level=high`), upgraded `vitest` to `^5.1.2` (0 critical/high advisories), added branded `404.html`, and added this `CHANGELOG.md`.
+- **Global `Ctrl+V / Cmd+V` Statement & Tabular Clipboard Paste**: Paste statement files or copied CSV/TSV/semicolon-delimited rows from Excel, Apple Numbers, Google Sheets, or bank web pages directly into SubHunter for instant local parsing.
+- **iPhone Safe-Area, Mobile Bottom Nav & Security Hardening**: Added `viewport-fit=cover`, `100dvh` layout sizing, touch-safe mobile bottom navigation, `.github/workflows/security.yml` (`npm audit --audit-level=high` = 0 vuln), `vitest ^5.1.2`, branded `404.html`, and `subhunter-v0.4.0` Service Worker precaching.
 
 ## [0.3.0] - 2026-12-26
 

@@ -14,6 +14,7 @@ import {
   Scissors,
   Search,
   SlidersHorizontal,
+  SlidersVertical,
   Sun,
   Table2,
   X,
@@ -21,6 +22,7 @@ import {
 import { AssassinCard } from './components/AssassinCard';
 import { BrandMark } from './components/BrandMark';
 import { CategoryBreakdownChart } from './components/CategoryBreakdownChart';
+import { ForecastAndFxStrip } from './components/ForecastAndFxStrip';
 import { HeatmapPanel } from './components/HeatmapPanel';
 import { IntakeRail } from './components/IntakeRail';
 import {
@@ -34,16 +36,20 @@ import {
 } from './components/ModalsAndDrawers';
 import { PrivacyAuditPopover } from './components/PrivacyAuditPopover';
 import { RenewalsPanel } from './components/RenewalsPanel';
+import { RulesDrawer, type RulesDrawerPrefill } from './components/RulesDrawer';
 import { TransactionsLedger } from './components/TransactionsLedger';
 import { WebViewGuardBanner } from './components/WebViewGuardBanner';
 import {
+  addIgnoredRule,
   analyzeStatements,
   buildCnDemoFiles,
   buildGlobalDemoFiles,
+  countActiveCustomRules,
   createDefaultConfig,
-  exportAssassinsCsv,
+  DEFAULT_FX_RATES_TO_CNY,
   exportAuditJson,
-  exportAuditMarkdown,
+  exportFullAuditCsv,
+  exportFullAuditMarkdown,
   exportRenewalsIcs,
   extractStatementFilesFromClipboard,
   extractStatementsFromZip,
@@ -51,16 +57,23 @@ import {
   inspectZipArchive,
   isEditableEventTarget,
   isZipArchiveFile,
+  loadCustomRulesFromStorage,
   parsePastedTabularText,
   registerLaunchQueueConsumer,
+  saveCustomRulesToStorage,
   SUPPORTED_CURRENCIES,
+  upsertPinnedCadenceRule,
   ZipDecryptError,
   type CurrencyCode,
   type CustomColumnMapping,
+  type CustomRulesBundle,
   type DetectionConfig,
+  type ForcedCadence,
   type MerchantCategory,
+  type NormalizedTx,
   type ParsedStatementResult,
   type StatementFileInput,
+  type SubscriptionAssassin,
   type TrapType,
   type UiLang,
 } from './engine/index';
@@ -167,6 +180,9 @@ export function App() {
   const [dedupOpen, setDedupOpen] = useState(params.get('modal') === 'dedup');
   const [shareOpen, setShareOpen] = useState(params.get('modal') === 'share');
   const [calibrationOpen, setCalibrationOpen] = useState(params.get('modal') === 'settings');
+  const [rulesOpen, setRulesOpen] = useState(params.get('modal') === 'rules');
+  const [rulesPrefill, setRulesPrefill] = useState<RulesDrawerPrefill | null>(null);
+  const [customRules, setCustomRules] = useState<CustomRulesBundle>(() => loadCustomRulesFromStorage());
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [installModalOpen, setInstallModalOpen] = useState(params.get('modal') === 'install');
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -212,13 +228,20 @@ export function App() {
     } catch {}
   }, [killedIds]);
 
+  useEffect(() => {
+    saveCustomRulesToStorage(customRules);
+  }, [customRules]);
+
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2600);
   }, []);
 
-  // Run deterministic offline financial analytics engine
-  const { report, parsedFiles } = useMemo(() => analyzeStatements(files, config), [files, config]);
+  // Run deterministic offline financial analytics engine (with Custom Local Rules)
+  const { report, parsedFiles } = useMemo(
+    () => analyzeStatements(files, { ...config, customRules }),
+    [files, config, customRules]
+  );
 
   // Capture PWA beforeinstallprompt & appinstalled lifecycle events
   useEffect(() => {
@@ -250,6 +273,7 @@ export function App() {
         setDedupOpen(false);
         setShareOpen(false);
         setCalibrationOpen(false);
+        setRulesOpen(false);
         setShortcutsOpen(false);
         setInstallModalOpen(false);
         setMapperTarget(null);
@@ -274,6 +298,7 @@ export function App() {
       else if (e.key === 'd' || e.key === 'D') setDedupOpen((v) => !v);
       else if (e.key === 's' || e.key === 'S') setShareOpen((v) => !v);
       else if (e.key === 'g' || e.key === 'G') setCalibrationOpen((v) => !v);
+      else if (e.key === 'r' || e.key === 'R') setRulesOpen((v) => !v);
       else if (e.key === '?') setShortcutsOpen((v) => !v);
     };
     window.addEventListener('keydown', onKeyDown);
@@ -348,12 +373,52 @@ export function App() {
     showToast(isZh ? `已标记 ${trapIds.length} 个高危刺客为已斩杀` : `Marked ${trapIds.length} trapped assassins as killed`);
   };
 
-  const handleIgnoreMerchant = (merchantId: string) => {
-    setConfig((prev) => ({
-      ...prev,
-      ignoredMerchantIds: Array.from(new Set([...prev.ignoredMerchantIds, merchantId])),
-    }));
-    showToast(isZh ? '已将该商户移出订阅雷达（可在参数设置中恢复）' : 'Merchant ignored (restorable in Calibration)');
+  const handleIgnoreMerchant = (assassin: SubscriptionAssassin) => {
+    const label = isZh ? assassin.merchantNameZh : assassin.merchantNameEn;
+    setCustomRules((prev) => addIgnoredRule(prev, assassin.merchantId, label));
+    showToast(
+      isZh
+        ? `已将「${label}」加入忽略规则（可在规则抽屉中恢复）`
+        : `Ignored "${label}" (restorable in Local Rules)`
+    );
+  };
+
+  const handleOpenMergeForAssassin = (assassin: SubscriptionAssassin) => {
+    const rawNames = Array.from(
+      new Set(assassin.transactions.map((tx) => tx.merchantRaw).filter(Boolean))
+    );
+    const label = isZh ? assassin.merchantNameZh : assassin.merchantNameEn;
+    setRulesPrefill({
+      tab: 'alias',
+      pattern: rawNames.slice(0, 2).join(', ') || label,
+      targetName: label,
+    });
+    setRulesOpen(true);
+  };
+
+  const handlePinAssassinCadence = (assassin: SubscriptionAssassin, cadence: ForcedCadence) => {
+    const label = isZh ? assassin.merchantNameZh : assassin.merchantNameEn;
+    setCustomRules((prev) => upsertPinnedCadenceRule(prev, assassin.merchantId, cadence, label));
+    showToast(
+      isZh
+        ? `已将「${label}」固定为${cadence === 'monthly' ? '每月' : cadence === 'quarterly' ? '每季' : '每年'}扣费`
+        : `Pinned "${label}" as ${cadence}`
+    );
+  };
+
+  const handlePinTransactionMerchant = (tx: NormalizedTx, cadence: ForcedCadence) => {
+    const label = isZh ? tx.merchantNameZh : tx.merchantNameEn;
+    setCustomRules((prev) => upsertPinnedCadenceRule(prev, tx.merchantId, cadence, label));
+    showToast(
+      isZh
+        ? `已强制标记「${label}」为周期订阅（可在刺客清单与规则抽屉管理）`
+        : `Pinned "${label}" as ${cadence} subscription`
+    );
+  };
+
+  const handleUpdateCustomRules = (next: CustomRulesBundle, toastMsg?: string) => {
+    setCustomRules(next);
+    if (toastMsg) showToast(toastMsg);
   };
 
   const commitLoadedStatements = useCallback(
@@ -627,12 +692,28 @@ export function App() {
   };
 
   const handleExportMd = () => {
-    downloadBlob(exportAuditMarkdown(report, lang, killedIds), 'subhunter-audit-report.md', 'text/markdown;charset=utf-8');
-    showToast(isZh ? '已导出 Markdown 审计报告' : 'Exported Markdown audit report');
+    downloadBlob(
+      exportFullAuditMarkdown(report, lang, {
+        killedIds,
+        fxRates: config.fxRates,
+        customRules,
+      }),
+      'subhunter-audit-report.md',
+      'text/markdown;charset=utf-8'
+    );
+    showToast(isZh ? '已导出完整 Markdown 审计报告（含多币种与 30 天预测）' : 'Exported Full Markdown Audit Report');
   };
   const handleExportCsv = () => {
-    downloadBlob(exportAssassinsCsv(report, lang, killedIds), 'subhunter-assassins.csv', 'text/csv;charset=utf-8');
-    showToast(isZh ? '已导出 Excel CSV 清单' : 'Exported Excel CSV');
+    downloadBlob(
+      exportFullAuditCsv(report, lang, {
+        killedIds,
+        fxRates: config.fxRates,
+        customRules,
+      }),
+      'subhunter-full-audit.csv',
+      'text/csv;charset=utf-8'
+    );
+    showToast(isZh ? '已导出 Excel 兼容 UTF-8 BOM 完整审计 CSV' : 'Exported Full Audit CSV (UTF-8 BOM)');
   };
   const handleExportJson = () => {
     downloadBlob(exportAuditJson(report, killedIds), 'subhunter-audit.json', 'application/json;charset=utf-8');
@@ -742,6 +823,26 @@ export function App() {
                 className="flex h-8 w-8 items-center justify-center border border-[#E2DFD7] bg-white text-[#0C0C0E] hover:border-[#0C0C0E] dark:border-[#242429] dark:bg-[#111114] dark:text-[#F5F4F0]"
               >
                 {theme === 'light' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setRulesPrefill(null);
+                  setRulesOpen(true);
+                }}
+                title={isZh ? '自定义本地规则 (R)' : 'Custom Local Rules (R)'}
+                aria-label="Custom Rules"
+                data-testid="open-rules-drawer-btn"
+                className="inline-flex h-8 items-center gap-1 border border-[#E2DFD7] bg-white px-1.5 font-mono text-[11px] font-semibold text-[#0C0C0E] hover:border-[#0C0C0E] sm:px-2 dark:border-[#242429] dark:bg-[#111114] dark:text-[#F5F4F0]"
+              >
+                <SlidersVertical className="h-3.5 w-3.5" />
+                <span className="hidden md:inline">{isZh ? '规则' : 'Rules'}</span>
+                {countActiveCustomRules(customRules) > 0 && (
+                  <span className="bg-[#DC2626] px-1 text-[9.5px] font-bold text-white">
+                    {countActiveCustomRules(customRules)}
+                  </span>
+                )}
               </button>
 
               <button
@@ -926,6 +1027,21 @@ export function App() {
           </button>
         </section>
 
+        {/* ================= NEXT-30-DAY FORECAST & MULTI-CURRENCY FX STRIP ================= */}
+        <ForecastAndFxStrip
+          report={report}
+          fxRates={config.fxRates}
+          killedIds={killedIds}
+          lang={lang}
+          onUpdateFxRates={(fxRates) => setConfig((prev) => ({ ...prev, fxRates }))}
+          onResetFxRates={() =>
+            setConfig((prev) => ({ ...prev, fxRates: { ...DEFAULT_FX_RATES_TO_CNY } }))
+          }
+          onOpenRenewalsTab={() => setActiveTab('renewals')}
+          onExportFullCsv={handleExportCsv}
+          onExportFullMarkdown={handleExportMd}
+        />
+
         <div className="broadsheet-double-rule my-4" />
 
         {/* ================= PRIMARY WORKSPACE: 8-COL AUDIT LEDGER + 4-COL TACTICAL RAIL ================= */}
@@ -1092,6 +1208,8 @@ export function App() {
                         isKilled={killedIds.has(assassin.id)}
                         onToggleKill={handleToggleKill}
                         onIgnoreMerchant={handleIgnoreMerchant}
+                        onMergeMerchant={handleOpenMergeForAssassin}
+                        onPinCadence={handlePinAssassinCadence}
                         defaultExpanded={idx === 0 && params.get('expand') === 'first'}
                       />
                     ))}
@@ -1122,7 +1240,11 @@ export function App() {
                 onExportIcs={handleExportIcs}
               />
             ) : (
-              <TransactionsLedger report={report} lang={lang} />
+              <TransactionsLedger
+                report={report}
+                lang={lang}
+                onPinTransactionMerchant={handlePinTransactionMerchant}
+              />
             )}
           </div>
 
@@ -1159,10 +1281,10 @@ export function App() {
         {/* Broadsheet Colophon Footer */}
         <footer className="mt-8 flex flex-col gap-2 border-t border-[#E2DFD7] pt-4 font-mono text-[11px] text-[#78756E] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between dark:border-[#242429]">
           <span>
-            SUBHUNTER v0.3.0 · MIT OPEN SOURCE ·{' '}
+            SUBHUNTER v0.4.0 · MIT OPEN SOURCE ·{' '}
             {isZh
-              ? '纯确定性时间序列金融引擎，支持加密 .ZIP 本地解密、离线 PWA 与微信 .xlsx，零数据上传'
-              : 'Pure Deterministic TypeScript Engine · Encrypted .ZIP Local Unpacker · Offline PWA · Native WeChat .xlsx · Zero Cloud'}
+              ? '纯确定性时间序列金融引擎 · 本地自定义规则 · 多币种折合与 30 天预测 · 加密 .ZIP 解密 · 零云端上传'
+              : 'Pure Deterministic TypeScript Engine · Custom Local Rules · Multi-Currency & 30d Forecast · Encrypted .ZIP · Zero Cloud'}
           </span>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <a
@@ -1175,12 +1297,12 @@ export function App() {
             </a>
             <span>·</span>
             <a
-              href="https://github.com/xixihhhh/subhunter/releases/tag/v0.3.0"
+              href="https://github.com/xixihhhh/subhunter/releases/tag/v0.4.0"
               target="_blank"
               rel="noopener noreferrer"
               className="break-all hover:text-[#0C0C0E] hover:underline dark:hover:text-[#F5F4F0]"
             >
-              CLI Release v0.3.0 (.tgz)
+              CLI Release v0.4.0 (.tgz)
             </a>
           </div>
         </footer>
@@ -1188,6 +1310,15 @@ export function App() {
 
       {/* ================= INTERACTIVE DRAWERS & MODALS ================= */}
       <DedupDrawer open={dedupOpen} onClose={() => setDedupOpen(false)} report={report} lang={lang} />
+
+      <RulesDrawer
+        open={rulesOpen}
+        onClose={() => setRulesOpen(false)}
+        rules={customRules}
+        lang={lang}
+        prefill={rulesPrefill}
+        onChangeRules={handleUpdateCustomRules}
+      />
 
       <ShareCardModal
         open={shareOpen}

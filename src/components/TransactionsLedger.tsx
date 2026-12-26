@@ -1,17 +1,23 @@
 import React, { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Pin, Search } from 'lucide-react';
+import type { ForcedCadence } from '../engine/custom-rules';
 import { formatMoney } from '../engine/fx';
-import type { AuditReport, UiLang } from '../engine/types';
+import type { AuditReport, NormalizedTx, UiLang } from '../engine/types';
 import { tPlatform } from '../i18n/dict';
 
 interface TransactionsLedgerProps {
   report: AuditReport;
   lang: UiLang;
+  onPinTransactionMerchant?: (tx: NormalizedTx, cadence: ForcedCadence) => void;
 }
 
 type TxFilter = 'all' | 'subscription' | 'normal' | 'excluded';
 
-export const TransactionsLedger: React.FC<TransactionsLedgerProps> = ({ report, lang }) => {
+export const TransactionsLedger: React.FC<TransactionsLedgerProps> = ({
+  report,
+  lang,
+  onPinTransactionMerchant,
+}) => {
   const [filter, setFilter] = useState<TxFilter>('all');
   const [query, setQuery] = useState('');
   const [pageSize, setPageSize] = useState(60);
@@ -142,8 +148,21 @@ export const TransactionsLedger: React.FC<TransactionsLedgerProps> = ({ report, 
                         {isZh ? '周期订阅' : 'RECURRING'}
                       </span>
                     ) : (
-                      <span className="font-mono text-[10px] text-[#78756E]">
-                        {isZh ? '普通消费' : 'EXPENSE'}
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="font-mono text-[10px] text-[#78756E]">
+                          {isZh ? '普通消费' : 'EXPENSE'}
+                        </span>
+                        {onPinTransactionMerchant && tx.direction === 'expense' && (
+                          <button
+                            type="button"
+                            onClick={() => onPinTransactionMerchant(tx, 'monthly')}
+                            title={isZh ? '强制标为每月订阅' : 'Pin as Monthly recurring'}
+                            className="inline-flex items-center gap-0.5 border border-[#E2DFD7] bg-[#F7F6F2] px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-[#4A4945] hover:border-[#0C0C0E] hover:text-[#0C0C0E] dark:border-[#2C2C33] dark:bg-[#18181C] dark:text-[#A1A1AA]"
+                          >
+                            <Pin className="h-2.5 w-2.5" />
+                            {isZh ? '标周期' : 'Pin'}
+                          </button>
+                        )}
                       </span>
                     )}
                   </td>

@@ -21,9 +21,9 @@ import {
   type UiLang,
 } from '../engine/index';
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const RELEASE_TGZ_URL =
-  'https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz';
+  'https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz';
 
 interface CliOptions {
   command: string;

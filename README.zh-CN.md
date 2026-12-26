@@ -25,23 +25,23 @@
 
 ---
 
-## v0.3.0 核心升级亮点
+## v0.4.0 核心升级亮点
 
-- **微信 / 支付宝加密 `.zip` 直接本地解密**：再也不用先在手机或电脑上手动解压！直接拖入微信/支付宝发到邮箱的加密 `.zip` 账单（原生支持微信默认 **PKWARE ZipCrypto** 与 **AES-256**），输入 6 位数字密码即可在浏览器内存中秒解内含 `.xlsx` / `.csv` 并立即审计，密码永不离开本机。
-- **内置 3 步账单导出指南（折叠手风琴）**：上传区直接内置中英双语精准菜单路径 —— **微信支付**（`微信 → 我 → 服务 → 钱包 → 账单 → 常见问题 → 下载账单 → 用于个人对账`）、**支付宝**（`支付宝 → 我的 → 账单 → 右上角··· → 开具交易流水证明 → 用于个人对账`）及 **Apple Card / Chase / 全球银行 CSV**。
-- **可点击实时零上传隐私审计气泡**：点击顶栏 `100% 本地内存运算 · 零上传` 徽章，实时展示由 `PerformanceObserver` 监控的 `Uploaded Bytes: 0 B · External Requests: 0` 与飞行模式/断网状态提示。
-- **浏览器语言自动识别**：严格按 `URL ?lang=zh|en` → `localStorage` → `navigator.language` 优先级自动匹配中文/英文界面。
-- **真·手机端 `390×844` 响应式体验**：移动端 KPI 清晰堆叠、单列刺客卡片不挤压、触控友好的导入与导出指南、零水平溢出。
-- **防劫持官方 GitHub Release CLI 安装包（`.tgz`）**：每次发版同步提供官方校验的 `subhunter-0.3.0.tgz`，直接通过 `npx -y --package <release-tgz-url> subhunter ...` 零依赖安全运行。
+- **自定义本地规则引擎（`src/engine/custom-rules.ts` + 规则抽屉 `R`）**：直接在界面中精修真实世界的各种边缘账单 ——
+  1. **商户合并 / 别名映射**（例如把 `"APPLE.COM/BILL"` + `"Apple Services"` 合并为 `"Apple Services"`）；
+  2. **一键忽略误报**（如房租、每周工作餐等非订阅周期支出）；
+  3. **手动标周期**（在卡片行或全量账单中将任意商户强制标记为 **月付 / 季付 / 年付**）；
+  4. 自动保存至本地 `localStorage`，支持 **一键导出 / 导入 `subhunter-rules.json`**（100% 纯本地，零云端）。
+- **多币种折合总览 + 未来 30 天将扣款预测条 + 一键完整 CSV / Markdown 审计导出（`src/engine/currency-export.ts`）**：将 `CNY / USD / EUR / HKD / JPY / GBP` 多币种订阅按透明可手动编辑的**离线汇率**（零网络请求）自动折合为用户所选基准币种，首屏直观展示 **「未来 30 天将扣款」** 明细条，并支持一键导出 **完整审计 CSV（UTF-8 BOM Excel 防乱码）** 与 **Markdown 审计报告**。
+- **内置浏览器引导条、PWA 文件关联与 `Ctrl+V` 剪贴板粘贴**：自动检测微信/小红书/QQ/微博/飞书内置浏览器，支持系统文件关联打开 `.csv`/`.xlsx`/`.zip` 及从 Excel/Numbers 直接复制粘贴表格数据。
+- **防劫持官方 GitHub Release CLI 安装包（`.tgz`）**：官方发版提供 `https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz`。
 
 <details>
-<summary>历史版本亮点 (v0.2.0)</summary>
+<summary>历史版本亮点 (v0.3.0 & v0.2.0)</summary>
 
-- **真·离线可安装 PWA**：内置缓存优先 Service Worker (`sw.js`)、标准 `manifest.webmanifest`、定制桌面图标及顶栏 **「安装离线桌面版」** 按钮，安装后彻底拔网线也能随时审计账单。
-- **原生纯 JS 微信支付 `.xlsx` 解析器**：零重型外部依赖！内置纯 JS ZIP + RFC-1951 DEFLATE + OOXML XML + Excel 序列日期解析器（`src/engine/xlsx-parser.ts`），浏览器与 Node CLI 直接拖入微信官方导出的 `.xlsx` 账单即可秒解。
-- **交互式自定义 CSV 列映射器**：导入任意银行 CSV 可预览前 5 行样本并自由绑定 `日期 / 商户 / 金额 / 收支方向（可选）/ 币种（可选）`，实时校验可解析支出条数后一键审计。
-- **年度订阅暗扣品类分布图**：瑞士编辑风格全宽占比分配带 + 交互式双色条形图，一眼看清各品类年化/月均暗扣、陷阱数量与绿色已斩杀省回进度，支持点击下钻筛选。
-- **SEO 与 AI 检索套件**：补齐 Open Graph / Twitter Card、`SoftwareApplication` JSON-LD、`robots.txt`、`sitemap.xml` 与 `llms.txt`。
+- **微信 / 支付宝加密 `.zip` 直接本地解密**：直接拖入微信/支付宝 6 位密码 `.zip`（支持 PKWARE ZipCrypto & AES-256），本地内存秒解 `.xlsx`/`.csv`。
+- **内置 3 步账单导出指南 & 可点击实时零上传隐私审计气泡**：`PerformanceObserver` 实时校验 `Uploaded Bytes: 0 B · External Requests: 0`。
+- **真·离线可安装 PWA & 原生纯 JS 微信 `.xlsx` 解析器**：Cache-First Service Worker (`sw.js`)、自定义 CSV 列映射器与年度品类分布图。
 
 </details>
 
@@ -112,24 +112,24 @@
 
 ```bash
 # 扫描整个账单文件夹（自动递归读取全部 CSV / XLSX，自动识别 GB18030/UTF-8）
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter scan ./bills/ --lang zh --currency CNY
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter scan ./wechat.xlsx ./alipay.csv --lang zh --currency CNY
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --lang zh --currency CNY
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./wechat.xlsx ./alipay.csv --lang zh --currency CNY
 
 # 导出 Markdown / CSV / JSON / 日历提醒 .ICS
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter scan ./bills/ --lang zh --format markdown --out 年度订阅审计.md
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter scan ./bills/ --lang zh --format csv --out 订阅清单.csv
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter scan ./bills/ --lang zh --format ics --out 续费提醒.ics
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --lang zh --format markdown --out 年度订阅审计.md
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --lang zh --format csv --out 订阅清单.csv
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --lang zh --format ics --out 续费提醒.ics
 
 # 无需准备账单，直接体验内置 12 个月演示审计
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter demo cn --lang zh
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter demo global --currency USD --format json
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter demo cn --lang zh
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter demo global --currency USD --format json
 
 # 查询指定服务的精准退订步骤
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter guides wps --lang zh
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter guides adobe --lang zh
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter guides wps --lang zh
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter guides adobe --lang zh
 
 # 严格模式：检测到高危刺客陷阱时返回退出码 2
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.3.0/subhunter-0.3.0.tgz subhunter scan ./bills/ --strict --min-hike 15 --refund-days 14
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --strict --min-hike 15 --refund-days 14
 ```
 
 ---
@@ -141,7 +141,7 @@ git clone https://github.com/xixihhhh/subhunter.git
 cd subhunter
 npm install
 npm run typecheck   # 严格 TypeScript 类型检查
-npm test            # 运行全部 73 项 Vitest 单元与 CLI 集成测试
+npm test            # 运行全部 87 项 Vitest 单元与 CLI 集成测试
 npm run build       # 构建离线 Web App (docs/) 与 CLI (dist/cli.js)
 npm run dev         # 启动本地 Vite 开发服务器
 ```

@@ -1,4 +1,9 @@
 import { getCancelGuide } from './cancel-guides';
+import {
+  findPinnedCadenceRule,
+  forcedCadenceDefaultDays,
+  isMerchantIgnoredByCustomRules,
+} from './custom-rules';
 import { formatMoney, roundMoney } from './fx';
 import { hasAnnualCue, hasSubscriptionCue, MERCHANT_DICTIONARY } from './merchants';
 import type {
@@ -340,6 +345,11 @@ export function detectSubscriptions(
   const assassins: SubscriptionAssassin[] = [];
 
   for (const [merchantId, txs] of byMerchant.entries()) {
+    if (isMerchantIgnoredByCustomRules(merchantId, txs, config.customRules)) {
+      continue;
+    }
+
+    const pinnedRule = findPinnedCadenceRule(merchantId, txs, config.customRules);
     const isKnownSub = KNOWN_MERCHANT_IDS.has(merchantId);
     const hasSubTextCue = txs.some((t) => hasSubscriptionCue(`${t.merchantRaw} ${t.description}`));
 
@@ -355,7 +365,14 @@ export function detectSubscriptions(
     const validStreams: StreamAnalysis[] = [];
     for (const [channelKey, streamTxs] of streamsByChannel.entries()) {
       const sorted = [...streamTxs].sort((a, b) => a.timestamp - b.timestamp);
-      const cadenceInfo = detectStreamCadence(sorted, isKnownSub, hasSubTextCue, config);
+      const detected = detectStreamCadence(sorted, isKnownSub, hasSubTextCue, config);
+      const cadenceInfo = pinnedRule
+        ? {
+            cadence: pinnedRule.cadence as Cadence,
+            confidence: 1,
+            avgIntervalDays: forcedCadenceDefaultDays(pinnedRule.cadence),
+          }
+        : detected;
       if (!cadenceInfo) continue;
 
       const latest = sorted[sorted.length - 1];
@@ -527,6 +544,7 @@ export function detectSubscriptions(
       transactions: combinedTxs,
       monthlyBuckets,
       priceHikeMonths: Array.from(hikeMonthsSet),
+      isPinnedCadence: Boolean(pinnedRule),
     });
   }
 

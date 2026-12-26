@@ -799,6 +799,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ open, onClose, l
     ['T', isZh ? '切换浅色报刊 / 深色曜石主题' : 'Toggle Alabaster Light / Obsidian Dark theme'],
     ['L', isZh ? '切换 简体中文 / English 界面' : 'Toggle 简体中文 / English language'],
     ['D', isZh ? '打开内部互转与退款剔除透明台账' : 'Open Transfer & Refund Dedup Drawer'],
+    ['R', isZh ? '打开本地自定义规则抽屉（合并/忽略/标周期）' : 'Open Custom Local Rules Drawer (Merge/Ignore/Pin)'],
     ['S', isZh ? '打开隐私脱敏战报卡片工坊 (PNG)' : 'Open Redacted Share Card Studio (PNG)'],
     ['G', isZh ? '打开引擎校准与离线汇率面板' : 'Open Engine Calibration & Offline FX Drawer'],
     ['?', isZh ? '显示/隐藏快捷键面板' : 'Show / hide this shortcuts modal'],
