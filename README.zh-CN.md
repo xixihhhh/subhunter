@@ -4,18 +4,34 @@
 
 # SubHunter 刺客猎手
 
-**100% 本地离线运行的「订阅刺客」与「悄然涨价」审计雷达 —— 专为微信支付、支付宝与海外银行/信用卡 CSV 账单打造。**
+**100% 本地离线运行的「订阅刺客」与「悄然涨价」审计雷达 —— 专为微信支付（`.xlsx` / `.csv`）、支付宝与海外银行/信用卡 CSV 账单打造。**
 
-*零银行密码 · 零云端上传 · 纯确定性 TypeScript 金融引擎 · 开源离线版 Rocket Money 替代方案*
+*可安装离线桌面 PWA · 零银行密码 · 零云端上传 · 纯确定性 TypeScript 金融引擎 · 开源离线版 Rocket Money 替代方案*
 
-[![在线离线版 Web App](https://img.shields.io/badge/在线打开_纯本地运行-GitHub_Pages-0C0C0E?style=flat-square)](https://xixihhhh.github.io/subhunter/)
+[![在线离线版 PWA](https://img.shields.io/badge/在线打开_纯本地_PWA-GitHub_Pages-0C0C0E?style=flat-square)](https://xixihhhh.github.io/subhunter/)
 [![CI](https://img.shields.io/github/actions/workflow/status/xixihhhh/subhunter/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/xixihhhh/subhunter/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/xixihhhh/subhunter?style=flat-square&color=DC2626)](https://github.com/xixihhhh/subhunter/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-15803D?style=flat-square)](LICENSE)
 
-[**立即打开离线 Web App →**](https://xixihhhh.github.io/subhunter/) &nbsp;·&nbsp; [**English Documentation (README.md)**](README.md) &nbsp;·&nbsp; [**CLI 命令行使用**](#cli-命令行用法)
+[**立即打开离线 PWA →**](https://xixihhhh.github.io/subhunter/) &nbsp;·&nbsp; [**English Documentation (README.md)**](README.md) &nbsp;·&nbsp; [**CLI 命令行使用**](#cli-命令行用法) &nbsp;·&nbsp; [**llms.txt**](docs/llms.txt)
 
 </div>
+
+---
+
+## 实机交互演示
+
+<img src="docs/assets/demo.gif" alt="SubHunter v0.2.0 实机演示：检出红色刺客陷阱、勾选已斩杀实时累加省回金额、年度品类分布图与隐私脱敏战报" width="100%" />
+
+---
+
+## v0.2.0 核心升级亮点
+
+- **真·离线可安装 PWA**：内置缓存优先 Service Worker (`sw.js`)、标准 `manifest.webmanifest`、定制桌面图标及顶栏 **「安装离线桌面版」** 按钮，安装后彻底拔网线也能随时审计账单。
+- **原生纯 JS 微信支付 `.xlsx` 解析器**：零重型外部依赖！内置纯 JS ZIP + RFC-1951 DEFLATE + OOXML XML + Excel 序列日期解析器（`src/engine/xlsx-parser.ts`），浏览器与 Node CLI 直接拖入微信官方导出的 `.xlsx` 账单即可秒解。
+- **交互式自定义 CSV 列映射器**：导入任意银行 CSV 可预览前 5 行样本并自由绑定 `日期 / 商户 / 金额 / 收支方向（可选）/ 币种（可选）`，实时校验可解析支出条数后一键审计。
+- **年度订阅暗扣品类分布图**：瑞士编辑风格全宽占比分配带 + 交互式双色条形图，一眼看清各品类年化/月均暗扣、陷阱数量与绿色已斩杀省回进度，支持点击下钻筛选。
+- **SEO 与 AI 检索套件**：补齐 Open Graph / Twitter Card、`SoftwareApplication` JSON-LD、`robots.txt`、`sitemap.xml` 与 `llms.txt`。
 
 ---
 
@@ -54,8 +70,8 @@
 
 ## 核心能力一览
 
-1. **多平台真实账单原生解析（`src/engine/parsers.ts`）**
-   - **微信支付账单 CSV**：自动跳过顶部中文元信息表头，识别 `¥` 金额、`支出/收入/不计收支`、`已全额退款` 状态。
+1. **多平台真实账单原生解析（`src/engine/parsers.ts`、`src/engine/xlsx-parser.ts`）**
+   - **微信支付账单 `.xlsx` & `.csv`**：内置零依赖纯 JS `.xlsx` 解析引擎（ZIP + DEFLATE + sharedStrings + Excel 日期序列），自动跳过顶部中文元信息表头，识别 `¥` 金额、`支出/收入/不计收支`、`已全额退款` 状态。
    - **支付宝交易明细 CSV**：兼容新版与经典版表头，内置浏览器与 Node 通用的 **`TextDecoder('gb18030')` 自动解码 GB18030 / GBK / UTF-8 BOM / UTF-16**，彻底告别乱码！
    - **海外主流银行与信用卡**：原生识别 **Chase、Amex、Apple Card、Revolut、Wise、Monzo**，并提供可视化 **自定义 CSV 列映射器** 支持全球任意银行导出文件。
    - **多币种离线换算**：支持 `CNY / USD / EUR / GBP / JPY / HKD`，可在校准抽屉中自由修改离线基准汇率。
@@ -83,8 +99,9 @@
 适合极客与年度个人财务自动审计：
 
 ```bash
-# 扫描整个账单文件夹（自动递归读取全部 CSV，自动识别 GB18030/UTF-8）
+# 扫描整个账单文件夹（自动递归读取全部 CSV / XLSX，自动识别 GB18030/UTF-8）
 npx subhunter scan ./bills/ --lang zh --currency CNY
+npx subhunter scan ./wechat.xlsx ./alipay.csv --lang zh --currency CNY
 
 # 导出 Markdown / CSV / JSON / 日历提醒 .ICS
 npx subhunter scan ./bills/ --lang zh --format markdown --out 年度订阅审计.md
@@ -112,7 +129,7 @@ git clone https://github.com/xixihhhh/subhunter.git
 cd subhunter
 npm install
 npm run typecheck   # 严格 TypeScript 类型检查
-npm test            # 运行全部 57 项 Vitest 单元与 CLI 集成测试
+npm test            # 运行全部 65 项 Vitest 单元与 CLI 集成测试
 npm run build       # 构建离线 Web App (docs/) 与 CLI (dist/cli.js)
 npm run dev         # 启动本地 Vite 开发服务器
 ```

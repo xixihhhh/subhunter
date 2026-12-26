@@ -11,15 +11,21 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { computeCategoryBreakdown } from '../engine/detector';
 import { formatMoney } from '../engine/fx';
-import type { AuditReport, ParsedStatementResult, UiLang } from '../engine/types';
+import type { AuditReport, MerchantCategory, ParsedStatementResult, UiLang } from '../engine/types';
 import { tCat, tPlatform, UI_COPY } from '../i18n/dict';
+import { getCategorySwatch } from './CategoryBreakdownChart';
 
 interface IntakeRailProps {
   report: AuditReport;
   parsedFiles: ParsedStatementResult[];
   lang: UiLang;
   isDemoMode: boolean;
+  killedIds: Set<string>;
+  selectedCategory: MerchantCategory | null;
+  onSelectCategory: (category: MerchantCategory | null) => void;
+  onOpenCategoriesTab: () => void;
   onAddFiles: (files: FileList | File[]) => void;
   onRemoveFile: (fileId: string) => void;
   onOpenMapper: (parsed: ParsedStatementResult) => void;
@@ -37,6 +43,10 @@ export const IntakeRail: React.FC<IntakeRailProps> = ({
   parsedFiles,
   lang,
   isDemoMode,
+  killedIds,
+  selectedCategory,
+  onSelectCategory,
+  onOpenCategoriesTab,
   onAddFiles,
   onRemoveFile,
   onOpenMapper,
@@ -54,6 +64,7 @@ export const IntakeRail: React.FC<IntakeRailProps> = ({
   const copy = UI_COPY[lang];
   const isZh = lang === 'zh';
   const cur = report.baseCurrency;
+  const liveCategoryBreakdown = computeCategoryBreakdown(report.assassins, killedIds);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -100,7 +111,7 @@ export const IntakeRail: React.FC<IntakeRailProps> = ({
           <input
             ref={inputRef}
             type="file"
-            accept=".csv,text/csv,text/plain"
+            accept=".csv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             multiple
             className="hidden"
             onChange={(e) => {
@@ -147,13 +158,14 @@ export const IntakeRail: React.FC<IntakeRailProps> = ({
                     type="button"
                     onClick={() => onOpenMapper(pf)}
                     title={copy.mapColsBtn}
-                    className={`border p-1 transition-colors ${
+                    className={`inline-flex items-center gap-1 border px-1.5 py-1 font-mono text-[10px] font-semibold transition-colors ${
                       pf.needsManualMapping
                         ? 'border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]'
                         : 'border-[#E2DFD7] text-[#5C5A54] hover:border-[#0C0C0E] hover:text-[#0C0C0E] dark:border-[#2C2C33] dark:text-[#A1A1AA]'
                     }`}
                   >
-                    <Columns className="h-3.5 w-3.5" />
+                    <Columns className="h-3 w-3" />
+                    <span className="hidden sm:inline">{copy.mapColsBtn}</span>
                   </button>
                   <button
                     type="button"
@@ -225,33 +237,84 @@ export const IntakeRail: React.FC<IntakeRailProps> = ({
         </section>
       )}
 
-      {/* Category Drain Ledger */}
-      {report.categoryBreakdown.length > 0 && (
+      {/* Interactive Category Drain Ledger */}
+      {liveCategoryBreakdown.length > 0 && (
         <section className="border border-[#E2DFD7] bg-white p-4 dark:border-[#242429] dark:bg-[#111114]">
-          <h2 className="border-b border-[#E2DFD7] pb-2 font-mono text-[11px] font-bold uppercase tracking-widest text-[#0C0C0E] dark:border-[#242429] dark:text-[#F5F4F0]">
-            {copy.categoryTitle}
-          </h2>
-          <div className="mt-3 space-y-2.5">
-            {report.categoryBreakdown.map((item) => (
-              <div key={item.category}>
-                <div className="flex items-center justify-between text-[12px]">
-                  <span className="font-medium text-[#272623] dark:text-[#E4E4E7]">
-                    {tCat(item.category, lang)}
-                    <span className="ml-1 font-mono text-[10px] text-[#78756E]">({item.assassinCount})</span>
-                  </span>
-                  <span className="font-mono text-[12px] font-semibold tabular-nums text-[#0C0C0E] dark:text-[#F5F4F0]">
-                    {formatMoney(item.annualizedDrainBase, cur, { decimals: 0 })}
-                    <span className="ml-1 text-[10px] text-[#78756E]">{item.sharePct.toFixed(0)}%</span>
-                  </span>
-                </div>
-                <div className="mt-1 h-1.5 w-full bg-[#EFECE4] dark:bg-[#1E1E24]">
-                  <div
-                    style={{ width: `${Math.max(4, item.sharePct)}%` }}
-                    className="h-full bg-[#0C0C0E] dark:bg-[#E4E4E7]"
-                  />
-                </div>
-              </div>
+          <div className="flex items-center justify-between border-b border-[#E2DFD7] pb-2 dark:border-[#242429]">
+            <h2 className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#0C0C0E] dark:text-[#F5F4F0]">
+              {copy.categoryTitle}
+            </h2>
+            <button
+              type="button"
+              onClick={onOpenCategoriesTab}
+              className="font-mono text-[10px] font-semibold text-[#5C5A54] underline-offset-2 hover:text-[#0C0C0E] hover:underline dark:text-[#A1A1AA] dark:hover:text-[#F5F4F0]"
+            >
+              {isZh ? '展开图表 →' : 'Full Chart →'}
+            </button>
+          </div>
+
+          {/* Mini Segmented Proportion Ribbon */}
+          <div className="mt-2.5 flex h-2 w-full overflow-hidden bg-[#EFECE4] dark:bg-[#1E1E24]">
+            {liveCategoryBreakdown.map((item) => (
+              <div
+                key={item.category}
+                style={{
+                  width: `${Math.max(3, item.sharePct)}%`,
+                  backgroundColor: getCategorySwatch(item.category).light,
+                }}
+                className="h-full border-r border-white last:border-r-0 dark:border-[#111114]"
+              />
             ))}
+          </div>
+
+          <div className="mt-3 space-y-2">
+            {liveCategoryBreakdown.map((item) => {
+              const isSelected = selectedCategory === item.category;
+              const swatch = getCategorySwatch(item.category);
+              const activeRatio =
+                item.annualizedDrainBase > 0 ? item.activeAnnualDrainBase / item.annualizedDrainBase : 1;
+              return (
+                <button
+                  key={item.category}
+                  type="button"
+                  onClick={() => onSelectCategory(isSelected ? null : item.category)}
+                  className={`block w-full px-1.5 py-1 text-left transition-colors ${
+                    isSelected ? 'bg-[#F0EEE7] dark:bg-[#1C1C22]' : 'hover:bg-[#FAF9F5] dark:hover:bg-[#16161B]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[12px]">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[#272623] dark:text-[#E4E4E7]">
+                      <span className="inline-block h-2 w-2 shrink-0" style={{ backgroundColor: swatch.light }} />
+                      {tCat(item.category, lang)}
+                      <span className="font-mono text-[10px] text-[#78756E]">({item.assassinCount})</span>
+                    </span>
+                    <span className="font-mono text-[12px] font-semibold tabular-nums text-[#0C0C0E] dark:text-[#F5F4F0]">
+                      {formatMoney(item.annualizedDrainBase, cur, { decimals: 0 })}
+                      <span className="ml-1 text-[10px] text-[#78756E]">{item.sharePct.toFixed(0)}%</span>
+                    </span>
+                  </div>
+                  <div className="mt-1 flex h-1.5 w-full overflow-hidden bg-[#EFECE4] dark:bg-[#1E1E24]">
+                    <div
+                      style={{ width: `${Math.max(4, item.sharePct)}%` }}
+                      className="flex h-full overflow-hidden"
+                    >
+                      {activeRatio > 0 && (
+                        <div
+                          style={{ width: `${activeRatio * 100}%`, backgroundColor: swatch.light }}
+                          className="h-full"
+                        />
+                      )}
+                      {activeRatio < 1 && (
+                        <div
+                          style={{ width: `${(1 - activeRatio) * 100}%` }}
+                          className="h-full bg-[#15803D] dark:bg-[#22C55E]"
+                        />
+                      )}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
       )}

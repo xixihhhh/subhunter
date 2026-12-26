@@ -1,7 +1,7 @@
 {
   "name": "subhunter",
-  "version": "0.1.0",
-  "description": "100% local-first offline subscription assassin & stealth price-hike hunter for WeChat Pay, Alipay & global bank/credit-card CSVs.",
+  "version": "0.2.0",
+  "description": "100% local-first offline subscription assassin & stealth price-hike hunter for WeChat Pay (.xlsx/.csv), Alipay & global bank/credit-card CSVs.",
   "type": "module",
   "license": "MIT",
   "author": "Xihaha",

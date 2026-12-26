@@ -220,7 +220,12 @@ export interface MonthlyTimelinePoint {
 export interface CategoryBreakdownItem {
   category: MerchantCategory;
   annualizedDrainBase: number;
+  monthlyDrainBase: number;
   assassinCount: number;
+  trappedCount: number;
+  killedCount: number;
+  killedAnnualSavingsBase: number;
+  activeAnnualDrainBase: number;
   sharePct: number;
 }
 

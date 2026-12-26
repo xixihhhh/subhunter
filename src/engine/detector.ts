@@ -616,22 +616,8 @@ export function detectSubscriptions(
 
   const monthlyTimeline = Array.from(timelineMap.values()).sort((a, b) => a.month.localeCompare(b.month));
 
-  // Category breakdown
-  const catMap = new Map<MerchantCategory, { drain: number; count: number }>();
-  for (const a of assassins) {
-    const prev = catMap.get(a.category) ?? { drain: 0, count: 0 };
-    prev.drain = roundMoney(prev.drain + a.annualizedDrainBase);
-    prev.count++;
-    catMap.set(a.category, prev);
-  }
-  const categoryBreakdown: CategoryBreakdownItem[] = Array.from(catMap.entries())
-    .map(([category, v]) => ({
-      category,
-      annualizedDrainBase: v.drain,
-      assassinCount: v.count,
-      sharePct: annualizedDrainBase > 0 ? roundMoney((v.drain / annualizedDrainBase) * 100) : 0,
-    }))
-    .sort((a, b) => b.annualizedDrainBase - a.annualizedDrainBase);
+  // Category breakdown (single source of truth shared with UI chart)
+  const categoryBreakdown = computeCategoryBreakdown(assassins);
 
   // Upcoming renewals anchored relative to latest statement date (deterministic!)
   const latestStatementMs =
@@ -678,6 +664,43 @@ export function detectSubscriptions(
     categoryBreakdown,
     upcomingRenewals,
   };
+}
+
+export function computeCategoryBreakdown(
+  assassins: SubscriptionAssassin[],
+  killedIds?: Set<string>
+): CategoryBreakdownItem[] {
+  const totalDrain = roundMoney(assassins.reduce((acc, a) => acc + a.annualizedDrainBase, 0));
+  const catMap = new Map<
+    MerchantCategory,
+    { drain: number; count: number; trapped: number; killed: number; saved: number }
+  >();
+
+  for (const a of assassins) {
+    const prev = catMap.get(a.category) ?? { drain: 0, count: 0, trapped: 0, killed: 0, saved: 0 };
+    prev.drain = roundMoney(prev.drain + a.annualizedDrainBase);
+    prev.count++;
+    if (a.traps.length > 0) prev.trapped++;
+    if (killedIds?.has(a.id)) {
+      prev.killed++;
+      prev.saved = roundMoney(prev.saved + a.annualizedDrainBase);
+    }
+    catMap.set(a.category, prev);
+  }
+
+  return Array.from(catMap.entries())
+    .map(([category, v]) => ({
+      category,
+      annualizedDrainBase: v.drain,
+      monthlyDrainBase: roundMoney(v.drain / 12),
+      assassinCount: v.count,
+      trappedCount: v.trapped,
+      killedCount: v.killed,
+      killedAnnualSavingsBase: v.saved,
+      activeAnnualDrainBase: roundMoney(Math.max(0, v.drain - v.saved)),
+      sharePct: totalDrain > 0 ? roundMoney((v.drain / totalDrain) * 100) : 0,
+    }))
+    .sort((a, b) => b.annualizedDrainBase - a.annualizedDrainBase);
 }
 
 export function platformNameEn(p: Platform): string {

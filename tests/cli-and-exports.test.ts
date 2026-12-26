@@ -84,7 +84,7 @@ describe('Exporters & Cancellation Playbooks', () => {
 
 describe('SubHunter CLI (`subhunter scan / demo / guides`)', () => {
   it('prints version and help cleanly', () => {
-    expect(runCli(['--version']).stdout).toContain('subhunter v0.1.0');
+    expect(runCli(['--version']).stdout).toContain('subhunter v0.2.0');
     expect(runCli(['--help']).stdout).toContain('subhunter scan');
   });
 

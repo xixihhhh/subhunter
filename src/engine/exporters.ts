@@ -13,7 +13,7 @@ function csvEscape(value: string | number): string {
 export function exportAuditJson(report: AuditReport, killedIds: Set<string> = new Set()): string {
   const payload = {
     tool: 'SubHunter',
-    version: '0.1.0',
+    version: '0.2.0',
     generatedAt: report.generatedAt,
     baseCurrency: report.baseCurrency,
     dateRange: report.dateRange,

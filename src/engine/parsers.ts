@@ -2,6 +2,7 @@ import { parseCsvMatrix } from './csv';
 import { decodeStatementBytes } from './encoding';
 import { convertCurrency, normalizeCurrencyCode, roundMoney } from './fx';
 import { resolveMerchant } from './merchants';
+import { isXlsxBytes, parseXlsxMatrix } from './xlsx-parser';
 import type {
   CurrencyCode,
   CustomColumnMapping,
@@ -297,9 +298,20 @@ export function parseStatementFile(
   baseCurrency: CurrencyCode,
   fxRates: Record<CurrencyCode, number>
 ): ParsedStatementResult {
-  const { text, encoding } = decodeStatementBytes(file.content);
-  const matrix = parseCsvMatrix(text);
   const warnings: string[] = [];
+  let matrix: string[][];
+  let encoding: string;
+
+  if (file.content instanceof Uint8Array && isXlsxBytes(file.content)) {
+    const xlsxRes = parseXlsxMatrix(file.content);
+    matrix = xlsxRes.matrix;
+    encoding = 'xlsx';
+    warnings.push(...xlsxRes.warnings);
+  } else {
+    const decoded = decodeStatementBytes(file.content);
+    encoding = decoded.encoding;
+    matrix = parseCsvMatrix(decoded.text);
+  }
 
   if (matrix.length === 0) {
     return {
@@ -313,7 +325,7 @@ export function parseStatementFile(
       headerRowIndex: 0,
       previewRows: [],
       needsManualMapping: true,
-      warnings: ['File is empty.'],
+      warnings: warnings.length > 0 ? warnings : ['File is empty.'],
     };
   }
 
@@ -515,10 +527,47 @@ function parseKnownPlatformRows(
   return transactions;
 }
 
+export function parseMappedCsvRows(
+  dataRows: string[][],
+  mapping: CustomColumnMapping,
+  file: Pick<StatementFileInput, 'id' | 'name'>,
+  baseCurrency: CurrencyCode,
+  fxRates: Record<CurrencyCode, number>
+): NormalizedTx[] {
+  return parseWithCustomMapping(dataRows, mapping, file, baseCurrency, fxRates);
+}
+
+/**
+ * Pure helper for parsing any CSV string/bytes using an explicit user-supplied
+ * column mapping (Date / Merchant / Amount / Direction / Currency).
+ */
+export function parseCsvWithColumnMapping(
+  content: Uint8Array | string,
+  mapping: CustomColumnMapping,
+  options: {
+    fileId?: string;
+    fileName?: string;
+    baseCurrency: CurrencyCode;
+    fxRates: Record<CurrencyCode, number>;
+  }
+): ParsedStatementResult {
+  return parseStatementFile(
+    {
+      id: options.fileId ?? 'mapped_csv',
+      name: options.fileName ?? 'mapped.csv',
+      content,
+      customMapping: mapping,
+      platformOverride: 'custom',
+    },
+    options.baseCurrency,
+    options.fxRates
+  );
+}
+
 function parseWithCustomMapping(
   dataRows: string[][],
   mapping: CustomColumnMapping,
-  file: StatementFileInput,
+  file: Pick<StatementFileInput, 'id' | 'name'>,
   baseCurrency: CurrencyCode,
   fxRates: Record<CurrencyCode, number>
 ): NormalizedTx[] {

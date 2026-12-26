@@ -21,7 +21,7 @@ import {
   type UiLang,
 } from '../engine/index';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 
 interface CliOptions {
   command: string;
@@ -122,8 +122,9 @@ export function parseCliArgs(argv: string[]): CliOptions {
   return opts;
 }
 
-function collectCsvFiles(targets: string[]): string[] {
+function collectStatementFiles(targets: string[]): string[] {
   const found: string[] = [];
+  const supportedExts = new Set(['.csv', '.txt', '.xlsx']);
   const visit = (p: string) => {
     const abs = resolve(p);
     const st = statSync(abs);
@@ -132,7 +133,7 @@ function collectCsvFiles(targets: string[]): string[] {
         if (entry.startsWith('.')) continue;
         visit(join(abs, entry));
       }
-    } else if (st.isFile() && extname(abs).toLowerCase() === '.csv') {
+    } else if (st.isFile() && supportedExts.has(extname(abs).toLowerCase())) {
       found.push(abs);
     }
   };
@@ -248,7 +249,7 @@ function printHelp(): string {
     '',
     'EXAMPLES:',
     '  npx subhunter scan ./bills/ --lang zh --currency CNY',
-    '  npx subhunter scan ./wechat.csv ./alipay.csv --format markdown --out audit.md',
+    '  npx subhunter scan ./wechat.xlsx ./alipay.csv --format markdown --out audit.md',
     '  npx subhunter demo cn --lang zh',
     '  npx subhunter demo global --currency USD --format json',
     '  npx subhunter guides adobe',
@@ -312,13 +313,13 @@ export function runCli(argv: string[]): { exitCode: number; stdout: string; stde
       return {
         exitCode: 1,
         stdout: '',
-        stderr: 'Error: Please pass at least one CSV file or directory (e.g. `subhunter scan ./bills/`), or use `--demo cn|global`.\n',
+        stderr: 'Error: Please pass at least one CSV/XLSX file or directory (e.g. `subhunter scan ./bills/`), or use `--demo cn|global`.\n',
       };
     }
 
     let paths: string[];
     try {
-      paths = collectCsvFiles(opts.targets);
+      paths = collectStatementFiles(opts.targets);
     } catch (err) {
       return {
         exitCode: 1,
@@ -331,7 +332,7 @@ export function runCli(argv: string[]): { exitCode: number; stdout: string; stde
       return {
         exitCode: 1,
         stdout: '',
-        stderr: 'Error: No .csv files found in the specified paths.\n',
+        stderr: 'Error: No .csv, .txt, or .xlsx statement files found in the specified paths.\n',
       };
     }
 

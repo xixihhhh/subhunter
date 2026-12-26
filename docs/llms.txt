@@ -1,0 +1,43 @@
+# SubHunter (刺客猎手) v0.2.0
+
+> 100% local-first offline subscription assassin & stealth price-hike radar for WeChat Pay (.xlsx / .csv), Alipay (GB18030 / UTF-8 CSV), and global bank/credit-card CSVs.
+
+- Live Offline PWA: https://xixihhhh.github.io/subhunter/
+- Repository: https://github.com/xixihhhh/subhunter
+- Releases: https://github.com/xixihhhh/subhunter/releases
+- License: MIT (Free, Open Source)
+
+## Privacy & Architecture
+
+- Zero bank passwords, zero Plaid/OAuth links, zero cloud upload, zero telemetry.
+- Runs 100% offline in browser RAM as an installable Progressive Web App (Service Worker cache-first) or locally via Node CLI (`npx subhunter`).
+- Pure deterministic TypeScript financial time-series engine — zero LLM hallucinations.
+
+## Supported Statement Formats
+
+- **WeChat Pay (微信支付)**: Native pure-JS `.xlsx` spreadsheet parser (ZIP + DEFLATE + XML + Excel serial dates + metadata preamble handling) AND `.csv`.
+- **Alipay (支付宝)**: Modern & classic `.csv` with automatic `GB18030 / GBK / UTF-8 BOM / UTF-16` decoding.
+- **Global Banks & Cards**: Chase, American Express, Apple Card, Revolut, Wise, Monzo.
+- **Any Custom Bank CSV**: Interactive Custom CSV Column Mapper (`Date`, `Merchant`, `Amount`, optional `Direction` & `Currency`).
+
+## Core Capabilities
+
+1. **4 High-Risk Subscription Trap Detectors**:
+   - Trial-to-Paid Traps (e.g. ¥1 → ¥28 or $0.99 → $39.99)
+   - Stealth Price Hikes (silent mid-year increases ≥10%, configurable)
+   - Cross-Platform Duplicate Billing (same service billed across WeChat + Alipay or two cards)
+   - Silent Micro-Debit Clusters (recurring password-free micro charges)
+2. **Deterministic Transfer & Refund Deduplication**: Automatically cancels out `银行卡 ↔ 零钱通 / 余额宝`, credit card repayments, closed orders, and ±14-day reversed refunds with a full Dedup Transparency Drawer.
+3. **Annual Category Breakdown Chart**: Interactive Swiss-editorial spending & savings distribution by category.
+4. **1-Click Cancellation Playbooks & Saved Counter**: Step-by-step cancel paths for WeChat, Alipay, Apple ID, and 25+ SaaS portals, with interactive "Mark Killed" tracking.
+5. **Offline Exporters**: Privacy-redacted Share Card PNG (4:5 & 16:9), Markdown, UTF-8 BOM Excel CSV, JSON, and RFC-5545 `.ics` renewal reminder calendar.
+
+## CLI Quickstart
+
+```bash
+npx subhunter scan ./bills/ --lang zh --currency CNY
+npx subhunter scan ./wechat.xlsx ./alipay.csv --format markdown --out audit.md
+npx subhunter demo cn --lang zh
+npx subhunter demo global --currency USD --format json
+npx subhunter guides adobe
+```

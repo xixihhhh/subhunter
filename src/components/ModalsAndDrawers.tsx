@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRightLeft, Download, RotateCcw, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRightLeft, CheckCircle2, Download, Laptop, RotateCcw, ShieldCheck, Smartphone, X } from 'lucide-react';
 import { DEFAULT_FX_RATES_TO_CNY, formatMoney, SUPPORTED_CURRENCIES } from '../engine/fx';
+import { parseMappedCsvRows } from '../engine/parsers';
 import {
   renderShareCardToCanvas,
   type ShareCardRatio,
@@ -531,6 +532,7 @@ export const ColumnMapperModal: React.FC<ColumnMapperModalProps> = ({
   const [dateCol, setDateCol] = useState(0);
   const [merchantCol, setMerchantCol] = useState(1);
   const [amountCol, setAmountCol] = useState(2);
+  const [directionCol, setDirectionCol] = useState<number>(-1);
   const [descriptionCol, setDescriptionCol] = useState<number>(-1);
   const [currencyCol, setCurrencyCol] = useState<number>(-1);
   const [defaultCurrency, setDefaultCurrency] = useState<CurrencyCode>('USD');
@@ -542,21 +544,60 @@ export const ColumnMapperModal: React.FC<ColumnMapperModalProps> = ({
     setDateCol(m?.dateCol ?? 0);
     setMerchantCol(m?.merchantCol ?? Math.min(1, Math.max(0, parsed.headers.length - 1)));
     setAmountCol(m?.amountCol ?? Math.min(2, Math.max(0, parsed.headers.length - 1)));
+    setDirectionCol(m?.directionCol ?? -1);
     setDescriptionCol(m?.descriptionCol ?? -1);
     setCurrencyCol(m?.currencyCol ?? -1);
-    setDefaultCurrency(m?.defaultCurrency ?? (parsed.platform === 'wechat' || parsed.platform === 'alipay' ? 'CNY' : 'USD'));
+    setDefaultCurrency(
+      m?.defaultCurrency ?? (parsed.platform === 'wechat' || parsed.platform === 'alipay' ? 'CNY' : 'USD')
+    );
     setNegativeIsExpense(m?.negativeIsExpense ?? true);
   }, [parsed]);
+
+  const previewStats = useMemo(() => {
+    if (!parsed) return { total: 0, expenses: 0 };
+    const sampleTxs = parseMappedCsvRows(
+      parsed.previewRows,
+      {
+        dateCol,
+        merchantCol,
+        amountCol,
+        directionCol: directionCol >= 0 ? directionCol : undefined,
+        descriptionCol: descriptionCol >= 0 ? descriptionCol : undefined,
+        currencyCol: currencyCol >= 0 ? currencyCol : undefined,
+        defaultCurrency,
+        negativeIsExpense,
+        headerRowIndex: parsed.headerRowIndex,
+      },
+      { id: parsed.fileId, name: parsed.fileName },
+      defaultCurrency,
+      DEFAULT_FX_RATES_TO_CNY
+    );
+    return {
+      total: sampleTxs.length,
+      expenses: sampleTxs.filter((t) => t.direction === 'expense').length,
+    };
+  }, [parsed, dateCol, merchantCol, amountCol, directionCol, descriptionCol, currencyCol, defaultCurrency, negativeIsExpense]);
 
   if (!parsed) return null;
   const copy = UI_COPY[lang];
   const isZh = lang === 'zh';
+
+  const colBadge = (colIndex: number): string | null => {
+    if (colIndex === dateCol) return isZh ? '日期' : 'DATE';
+    if (colIndex === merchantCol) return isZh ? '商户' : 'MERCHANT';
+    if (colIndex === amountCol) return isZh ? '金额' : 'AMOUNT';
+    if (colIndex === directionCol) return isZh ? '收/支' : 'DIR';
+    if (colIndex === currencyCol) return isZh ? '币种' : 'CUR';
+    if (colIndex === descriptionCol) return isZh ? '备注' : 'DESC';
+    return null;
+  };
 
   const handleSave = () => {
     onApply(parsed.fileId, {
       dateCol,
       merchantCol,
       amountCol,
+      directionCol: directionCol >= 0 ? directionCol : undefined,
       descriptionCol: descriptionCol >= 0 ? descriptionCol : undefined,
       currencyCol: currencyCol >= 0 ? currencyCol : undefined,
       defaultCurrency,
@@ -579,7 +620,7 @@ export const ColumnMapperModal: React.FC<ColumnMapperModalProps> = ({
             </h2>
             <p className="text-[12px] text-[#5C5A54] dark:text-[#A1A1AA]">{copy.mapperSubtitle}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="border border-[#E2DFD7] p-1">
+          <button type="button" onClick={onClose} aria-label="Close" className="border border-[#E2DFD7] p-1 dark:border-[#2C2C33]">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -590,8 +631,9 @@ export const ColumnMapperModal: React.FC<ColumnMapperModalProps> = ({
               { label: isZh ? '日期列 *' : 'Date Column *', val: dateCol, set: setDateCol, optional: false },
               { label: isZh ? '商户列 *' : 'Merchant Column *', val: merchantCol, set: setMerchantCol, optional: false },
               { label: isZh ? '金额列 *' : 'Amount Column *', val: amountCol, set: setAmountCol, optional: false },
-              { label: isZh ? '说明/备注列' : 'Description Column', val: descriptionCol, set: setDescriptionCol, optional: true },
-              { label: isZh ? '币种列' : 'Currency Column', val: currencyCol, set: setCurrencyCol, optional: true },
+              { label: isZh ? '收支方向列（可选）' : 'Direction Column (optional)', val: directionCol, set: setDirectionCol, optional: true },
+              { label: isZh ? '币种列（可选）' : 'Currency Column (optional)', val: currencyCol, set: setCurrencyCol, optional: true },
+              { label: isZh ? '说明/备注列（可选）' : 'Description Column (optional)', val: descriptionCol, set: setDescriptionCol, optional: true },
             ].map((field) => (
               <label key={field.label} className="block text-[11.5px] font-medium">
                 <span className="text-[#5C5A54] dark:text-[#A1A1AA]">{field.label}</span>
@@ -609,13 +651,29 @@ export const ColumnMapperModal: React.FC<ColumnMapperModalProps> = ({
                 </select>
               </label>
             ))}
+          </div>
 
-            <label className="block text-[11.5px] font-medium">
+          <div className="flex flex-wrap items-center justify-between gap-3 border border-[#E2DFD7] bg-white p-3 dark:border-[#242429] dark:bg-[#111114]">
+            <label className="flex cursor-pointer items-center gap-2 text-[12px]">
+              <input
+                type="checkbox"
+                checked={negativeIsExpense}
+                onChange={(e) => setNegativeIsExpense(e.target.checked)}
+                className="h-4 w-4 accent-[#0C0C0E]"
+              />
+              <span>
+                {isZh
+                  ? '负数为支出（Chase/Revolut；取消勾选则正数为支出，如 Amex）'
+                  : 'Negative = expense (Chase/Revolut; uncheck if positive = charge like Amex)'}
+              </span>
+            </label>
+
+            <label className="flex items-center gap-2 text-[11.5px] font-medium">
               <span className="text-[#5C5A54] dark:text-[#A1A1AA]">{isZh ? '默认币种' : 'Default Currency'}</span>
               <select
                 value={defaultCurrency}
                 onChange={(e) => setDefaultCurrency(e.target.value as CurrencyCode)}
-                className="mt-1 w-full border border-[#E2DFD7] bg-white px-2 py-1.5 font-mono text-[12px] dark:border-[#2C2C33] dark:bg-[#111114]"
+                className="border border-[#E2DFD7] bg-[#F7F6F2] px-2 py-1 font-mono text-[12px] dark:border-[#2C2C33] dark:bg-[#18181C]"
               >
                 {SUPPORTED_CURRENCIES.map((c) => (
                   <option key={c} value={c}>
@@ -626,40 +684,60 @@ export const ColumnMapperModal: React.FC<ColumnMapperModalProps> = ({
             </label>
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2 text-[12px]">
-            <input
-              type="checkbox"
-              checked={negativeIsExpense}
-              onChange={(e) => setNegativeIsExpense(e.target.checked)}
-              className="h-4 w-4 accent-[#0C0C0E]"
-            />
-            <span>
-              {isZh
-                ? '负数为支出（如 Chase / Revolut / Wise；取消勾选则正数为消费，如 Amex / Apple Card）'
-                : 'Negative amounts are expenses (Chase/Revolut; uncheck if positive = charge like Amex)'}
+          {/* Live Preview Count Strip */}
+          <div className="flex items-center justify-between font-mono text-[11px]">
+            <span className="text-[#5C5A54] dark:text-[#A1A1AA]">
+              {isZh ? '前 5 行样本实时映射预览' : 'LIVE PREVIEW OF FIRST 5 ROWS'}
             </span>
-          </label>
+            <span
+              className={`font-bold ${
+                previewStats.total > 0 ? 'text-[#15803D] dark:text-[#4ADE80]' : 'text-[#DC2626] dark:text-[#F87171]'
+              }`}
+            >
+              {isZh
+                ? `样本可解析 ${previewStats.total} 行（其中支出 ${previewStats.expenses} 笔）`
+                : `Parsed ${previewStats.total} sample rows (${previewStats.expenses} expenses)`}
+            </span>
+          </div>
 
           {/* Preview Rows */}
           <div className="overflow-x-auto border border-[#E2DFD7] bg-white dark:border-[#242429] dark:bg-[#111114]">
             <table className="w-full text-left font-mono text-[11px]">
               <thead className="border-b border-[#E2DFD7] bg-[#F7F6F2] dark:border-[#242429] dark:bg-[#18181C]">
                 <tr>
-                  {parsed.headers.map((h, i) => (
-                    <th key={i} className="whitespace-nowrap px-2.5 py-1.5">
-                      #{i + 1} {h}
-                    </th>
-                  ))}
+                  {parsed.headers.map((h, i) => {
+                    const badge = colBadge(i);
+                    return (
+                      <th key={i} className="whitespace-nowrap px-2.5 py-2">
+                        <div className="flex items-center gap-1.5">
+                          <span>#{i + 1} {h}</span>
+                          {badge && (
+                            <span className="bg-[#0C0C0E] px-1 py-0.5 text-[9px] font-bold text-[#F7F6F2] dark:bg-[#F5F4F0] dark:text-[#09090B]">
+                              {badge}
+                            </span>
+                          )}
+                        </div>
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EFECE4] dark:divide-[#1E1E24]">
                 {parsed.previewRows.slice(0, 5).map((row, ri) => (
                   <tr key={ri}>
-                    {parsed.headers.map((_, ci) => (
-                      <td key={ci} className="max-w-[160px] truncate whitespace-nowrap px-2.5 py-1.5">
-                        {row[ci] ?? ''}
-                      </td>
-                    ))}
+                    {parsed.headers.map((_, ci) => {
+                      const mapped = colBadge(ci) !== null;
+                      return (
+                        <td
+                          key={ci}
+                          className={`max-w-[160px] truncate whitespace-nowrap px-2.5 py-1.5 ${
+                            mapped ? 'bg-[#FAF9F5] font-semibold text-[#0C0C0E] dark:bg-[#18181C] dark:text-[#F5F4F0]' : 'text-[#78756E]'
+                          }`}
+                        >
+                          {row[ci] ?? ''}
+                        </td>
+                      );
+                    })}
                   </tr>
                 ))}
               </tbody>
@@ -703,7 +781,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ open, onClose, l
   const isZh = lang === 'zh';
 
   const items: Array<[string, string]> = [
-    ['1 / 2 / 3 / 4', isZh ? '切换 刺客清单 / 热力图 / 续费雷达 / 全量账单' : 'Switch Ledger / Heatmap / Renewals / Transactions tabs'],
+    ['1 / 2 / 3 / 4 / 5', isZh ? '切换 刺客清单 / 品类分布 / 热力图 / 续费雷达 / 全量账单' : 'Switch Ledger / Categories / Heatmap / Renewals / Transactions'],
     ['/', isZh ? '聚焦搜索框' : 'Focus merchant search box'],
     ['T', isZh ? '切换浅色报刊 / 深色曜石主题' : 'Toggle Alabaster Light / Obsidian Dark theme'],
     ['L', isZh ? '切换 简体中文 / English 界面' : 'Toggle 简体中文 / English language'],
@@ -735,6 +813,134 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ open, onClose, l
               </kbd>
             </div>
           ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ============================================================================
+ * 6. Offline PWA Install Guide Modal
+ * ============================================================================ */
+interface PwaInstallModalProps {
+  open: boolean;
+  onClose: () => void;
+  lang: UiLang;
+  isStandalone: boolean;
+  canNativePrompt: boolean;
+  onTriggerNativeInstall: () => void;
+}
+
+export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
+  open,
+  onClose,
+  lang,
+  isStandalone,
+  canNativePrompt,
+  onTriggerNativeInstall,
+}) => {
+  if (!open) return null;
+  const copy = UI_COPY[lang];
+  const isZh = lang === 'zh';
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[1px]" onClick={onClose}>
+      <div
+        className="w-full max-w-lg border border-[#E2DFD7] bg-[#F7F6F2] dark:border-[#242429] dark:bg-[#09090B]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between border-b-2 border-[#0C0C0E] bg-white px-5 py-4 dark:border-[#3F3F46] dark:bg-[#111114]">
+          <div>
+            <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#15803D] dark:text-[#4ADE80]">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              {isZh ? 'OFFLINE PWA · 断网可用' : 'TRUE OFFLINE PWA · ZERO UPLOAD'}
+            </div>
+            <h2 className="mt-0.5 font-serif text-[19px] font-bold text-[#0C0C0E] dark:text-[#F5F4F0]">
+              {copy.installModalTitle}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="border border-[#E2DFD7] p-1 text-[#4A4945] hover:border-[#0C0C0E] dark:border-[#2C2C33] dark:text-[#A1A1AA]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="space-y-4 p-5">
+          {isStandalone ? (
+            <div className="flex items-center gap-2.5 border border-[#BBF7D0] bg-[#F0FDF4] p-3.5 text-[12.5px] font-medium text-[#15803D] dark:border-[#22C55E]/35 dark:bg-[#22C55E]/10 dark:text-[#4ADE80]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>
+                {isZh
+                  ? '你正在以独立离线桌面应用模式运行 SubHunter，所有资源已缓存至本地，完全支持断网审计账单。'
+                  : 'SubHunter is already running in standalone offline app mode. All assets are cached locally for airplane-mode audits.'}
+              </span>
+            </div>
+          ) : (
+            <>
+              <p className="text-[12.5px] leading-relaxed text-[#4A4945] dark:text-[#A1A1AA]">
+                {copy.installModalSubtitle}
+              </p>
+
+              {canNativePrompt && (
+                <button
+                  type="button"
+                  onClick={onTriggerNativeInstall}
+                  className="flex w-full items-center justify-center gap-2 bg-[#0C0C0E] px-4 py-2.5 text-[12.5px] font-semibold text-[#F7F6F2] transition-opacity hover:opacity-85 dark:bg-[#F5F4F0] dark:text-[#09090B]"
+                >
+                  <Download className="h-4 w-4" />
+                  {copy.installNowBtn}
+                </button>
+              )}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="border border-[#E2DFD7] bg-white p-3.5 dark:border-[#242429] dark:bg-[#111114]">
+                  <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-[#0C0C0E] dark:text-[#F5F4F0]">
+                    <Laptop className="h-3.5 w-3.5" />
+                    Chrome / Edge
+                  </div>
+                  <ol className="mt-2 space-y-1.5 text-[12px] leading-snug text-[#4A4945] dark:text-[#A1A1AA]">
+                    <li>
+                      1.{' '}
+                      {isZh
+                        ? '点击浏览器地址栏右侧的「安装 SubHunter」图标（或右上角菜单 → 安装应用）。'
+                        : 'Click the Install icon in the right side of the address bar (or Menu → Install SubHunter).'}
+                    </li>
+                    <li>
+                      2.{' '}
+                      {isZh
+                        ? '确认安装后即可从桌面/应用启动台直接打开，拔掉网线也能完整运行。'
+                        : 'Confirm to launch SubHunter as a standalone offline desktop window anytime.'}
+                    </li>
+                  </ol>
+                </div>
+
+                <div className="border border-[#E2DFD7] bg-white p-3.5 dark:border-[#242429] dark:bg-[#111114]">
+                  <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-[#0C0C0E] dark:text-[#F5F4F0]">
+                    <Smartphone className="h-3.5 w-3.5" />
+                    Safari (macOS / iOS)
+                  </div>
+                  <ol className="mt-2 space-y-1.5 text-[12px] leading-snug text-[#4A4945] dark:text-[#A1A1AA]">
+                    <li>
+                      1.{' '}
+                      {isZh
+                        ? 'macOS Safari：点击菜单栏「文件 → 添加到程序坞 (Add to Dock)」。'
+                        : 'macOS Safari: Click File → Add to Dock from the top menu bar.'}
+                    </li>
+                    <li>
+                      2.{' '}
+                      {isZh
+                        ? 'iPhone / iPad：点击底部「分享」按钮 → 选择「添加到主屏幕」。'
+                        : 'iOS / iPadOS: Tap the Share button → Add to Home Screen.'}
+                    </li>
+                  </ol>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

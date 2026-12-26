@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRightLeft,
+  BarChart3,
   CalendarClock,
+  Download,
   Grid,
   Image as ImageIcon,
   Keyboard,
@@ -18,12 +20,14 @@ import {
 } from 'lucide-react';
 import { AssassinCard } from './components/AssassinCard';
 import { BrandMark } from './components/BrandMark';
+import { CategoryBreakdownChart } from './components/CategoryBreakdownChart';
 import { HeatmapPanel } from './components/HeatmapPanel';
 import { IntakeRail } from './components/IntakeRail';
 import {
   CalibrationDrawer,
   ColumnMapperModal,
   DedupDrawer,
+  PwaInstallModal,
   ShareCardModal,
   ShortcutsModal,
 } from './components/ModalsAndDrawers';
@@ -43,16 +47,22 @@ import {
   type CurrencyCode,
   type CustomColumnMapping,
   type DetectionConfig,
+  type MerchantCategory,
   type ParsedStatementResult,
   type StatementFileInput,
   type TrapType,
   type UiLang,
 } from './engine/index';
-import { tTrap, UI_COPY } from './i18n/dict';
+import { tCat, tTrap, UI_COPY } from './i18n/dict';
 
-type ActiveTab = 'assassins' | 'heatmap' | 'renewals' | 'ledger';
+type ActiveTab = 'assassins' | 'categories' | 'heatmap' | 'renewals' | 'ledger';
 type AssassinFilter = 'all' | 'trapped' | 'killed' | TrapType;
 type SortMode = 'drain' | 'risk' | 'hike' | 'next';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
 
 const STORAGE_KILLED = 'subhunter_killed_ids_v1';
 const STORAGE_CONFIG = 'subhunter_config_v1';
@@ -134,11 +144,12 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
     const qTab = params.get('tab');
-    if (qTab === 'heatmap' || qTab === 'renewals' || qTab === 'ledger') return qTab;
+    if (qTab === 'categories' || qTab === 'heatmap' || qTab === 'renewals' || qTab === 'ledger') return qTab;
     return 'assassins';
   });
 
   const [filter, setFilter] = useState<AssassinFilter>('all');
+  const [selectedCategory, setSelectedCategory] = useState<MerchantCategory | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>('drain');
   const [search, setSearch] = useState('');
 
@@ -147,6 +158,15 @@ export function App() {
   const [shareOpen, setShareOpen] = useState(params.get('modal') === 'share');
   const [calibrationOpen, setCalibrationOpen] = useState(params.get('modal') === 'settings');
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [installModalOpen, setInstallModalOpen] = useState(params.get('modal') === 'install');
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isStandalone, setIsStandalone] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone)
+    );
+  });
   const [mapperTarget, setMapperTarget] = useState<ParsedStatementResult | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -186,6 +206,25 @@ export function App() {
   // Run deterministic offline financial analytics engine
   const { report, parsedFiles } = useMemo(() => analyzeStatements(files, config), [files, config]);
 
+  // Capture PWA beforeinstallprompt & appinstalled lifecycle events
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setDeferredInstallPrompt(null);
+      setIsStandalone(true);
+      setInstallModalOpen(false);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
   // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -198,6 +237,7 @@ export function App() {
         setShareOpen(false);
         setCalibrationOpen(false);
         setShortcutsOpen(false);
+        setInstallModalOpen(false);
         setMapperTarget(null);
         return;
       }
@@ -209,9 +249,10 @@ export function App() {
         setActiveTab('assassins');
         setTimeout(() => searchInputRef.current?.focus(), 0);
       } else if (e.key === '1') setActiveTab('assassins');
-      else if (e.key === '2') setActiveTab('heatmap');
-      else if (e.key === '3') setActiveTab('renewals');
-      else if (e.key === '4') setActiveTab('ledger');
+      else if (e.key === '2') setActiveTab('categories');
+      else if (e.key === '3') setActiveTab('heatmap');
+      else if (e.key === '4') setActiveTab('renewals');
+      else if (e.key === '5') setActiveTab('ledger');
       else if (e.key === 't' || e.key === 'T') setTheme((v) => (v === 'light' ? 'dark' : 'light'));
       else if (e.key === 'l' || e.key === 'L') setLang((v) => (v === 'zh' ? 'en' : 'zh'));
       else if (e.key === 'd' || e.key === 'D') setDedupOpen((v) => !v);
@@ -241,6 +282,7 @@ export function App() {
   const filteredAssassins = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = report.assassins.filter((a) => {
+      if (selectedCategory && a.category !== selectedCategory) return false;
       if (filter === 'trapped' && a.traps.length === 0) return false;
       if (filter === 'killed' && !killedIds.has(a.id)) return false;
       if (
@@ -273,7 +315,7 @@ export function App() {
       return a.nextExpectedDate.localeCompare(b.nextExpectedDate);
     });
     return sorted;
-  }, [report.assassins, filter, sortMode, search, killedIds]);
+  }, [report.assassins, filter, selectedCategory, sortMode, search, killedIds]);
 
   const handleToggleKill = (id: string) => {
     setKilledIds((prev) => {
@@ -340,11 +382,38 @@ export function App() {
     if (files.length <= 1) setDemoSource(null);
   };
 
+  const handleTriggerNativeInstall = async () => {
+    if (!deferredInstallPrompt) {
+      setInstallModalOpen(true);
+      return;
+    }
+    try {
+      await deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        setDeferredInstallPrompt(null);
+        setInstallModalOpen(false);
+        showToast(isZh ? '已开始安装 SubHunter 离线桌面版' : 'Installing SubHunter Offline App');
+      }
+    } catch {
+      setInstallModalOpen(true);
+    }
+  };
+
+  const handleInstallButtonClick = () => {
+    if (deferredInstallPrompt) {
+      void handleTriggerNativeInstall();
+    } else {
+      setInstallModalOpen(true);
+    }
+  };
+
   const handleLoadCnDemo = () => {
     setFiles(buildCnDemoFiles());
     setDemoSource('cn');
     setConfig((prev) => ({ ...prev, baseCurrency: 'CNY', microMaxAmountBase: 15 }));
     setFilter('all');
+    setSelectedCategory(null);
     showToast(isZh ? '已加载 12 个月微信+支付宝真实感账单' : 'Loaded 12-month CN Demo (WeChat + Alipay)');
   };
 
@@ -353,6 +422,7 @@ export function App() {
     setDemoSource('global');
     setConfig((prev) => ({ ...prev, baseCurrency: 'USD', microMaxAmountBase: 5 }));
     setFilter('all');
+    setSelectedCategory(null);
     showToast(isZh ? '已加载 12 个月 Chase+Apple Card 账单' : 'Loaded 12-month Global Demo (Chase + Apple Card)');
   };
 
@@ -490,6 +560,20 @@ export function App() {
               className="hidden h-8 w-8 items-center justify-center border border-[#E2DFD7] bg-white text-[#0C0C0E] hover:border-[#0C0C0E] sm:flex dark:border-[#242429] dark:bg-[#111114] dark:text-[#F5F4F0]"
             >
               <Keyboard className="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleInstallButtonClick}
+              title={isStandalone ? copy.installedAppBtn : copy.installAppBtn}
+              className={`hidden h-8 items-center gap-1.5 border px-2.5 text-[11px] font-semibold transition-colors md:inline-flex ${
+                isStandalone
+                  ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D] dark:border-[#22C55E]/35 dark:bg-[#22C55E]/10 dark:text-[#4ADE80]'
+                  : 'border-[#E2DFD7] bg-white text-[#0C0C0E] hover:border-[#0C0C0E] dark:border-[#242429] dark:bg-[#111114] dark:text-[#F5F4F0]'
+              }`}
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>{isStandalone ? copy.installedAppBtn : copy.installAppBtn}</span>
             </button>
 
             <button
@@ -650,6 +734,7 @@ export function App() {
                 {(
                   [
                     ['assassins', copy.tabAssassins, ListChecks, report.assassins.length],
+                    ['categories', copy.tabCategories, BarChart3, report.categoryBreakdown.length],
                     ['heatmap', copy.tabHeatmap, Grid, report.dateRange.months.slice(-12).length],
                     ['renewals', copy.tabRenewals, CalendarClock, report.upcomingRenewals.length],
                     ['ledger', copy.tabLedger, Table2, report.totalRawRows],
@@ -749,6 +834,16 @@ export function App() {
                         {label}
                       </button>
                     ))}
+                    {selectedCategory && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategory(null)}
+                        className="inline-flex items-center gap-1 border border-[#DC2626] bg-[#FEF2F2] px-2 py-1 text-[11px] font-semibold text-[#DC2626] dark:border-[#EF4444]/40 dark:bg-[#EF4444]/15 dark:text-[#F87171]"
+                      >
+                        {tCat(selectedCategory, lang)}
+                        <X className="h-3 w-3" />
+                      </button>
+                    )}
                   </div>
 
                   <div className="flex flex-1 items-center justify-end gap-2 sm:flex-initial">
@@ -796,9 +891,32 @@ export function App() {
                         defaultExpanded={idx === 0 && params.get('expand') === 'first'}
                       />
                     ))}
+                    {selectedCategory && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategory(null)}
+                        className="inline-flex items-center gap-1 border border-[#DC2626] bg-[#FEF2F2] px-2 py-1 text-[11px] font-semibold text-[#DC2626] dark:border-[#EF4444]/40 dark:bg-[#EF4444]/15 dark:text-[#F87171]"
+                      >
+                        {tCat(selectedCategory, lang)}
+                        <X className="h-3 w-3" />
+                      </button>
+                    )}
                   </div>
                 )}
               </>
+            ) : activeTab === 'categories' ? (
+              <CategoryBreakdownChart
+                report={report}
+                lang={lang}
+                killedIds={killedIds}
+                selectedCategory={selectedCategory}
+                onSelectCategory={setSelectedCategory}
+                onToggleKill={handleToggleKill}
+                onJumpToLedgerCategory={(cat) => {
+                  setSelectedCategory(cat);
+                  setActiveTab('assassins');
+                }}
+              />
             ) : activeTab === 'heatmap' ? (
               <HeatmapPanel report={report} lang={lang} theme={theme} killedIds={killedIds} />
             ) : activeTab === 'renewals' ? (
@@ -821,6 +939,15 @@ export function App() {
               parsedFiles={parsedFiles}
               lang={lang}
               isDemoMode={Boolean(demoSource)}
+              killedIds={killedIds}
+              selectedCategory={selectedCategory}
+              onSelectCategory={(cat) => {
+                setSelectedCategory(cat);
+                if (cat && activeTab !== 'assassins' && activeTab !== 'categories') {
+                  setActiveTab('assassins');
+                }
+              }}
+              onOpenCategoriesTab={() => setActiveTab('categories')}
               onAddFiles={handleAddFiles}
               onRemoveFile={handleRemoveFile}
               onOpenMapper={setMapperTarget}
@@ -838,8 +965,8 @@ export function App() {
         {/* Broadsheet Colophon Footer */}
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2DFD7] pt-4 font-mono text-[11px] text-[#78756E] dark:border-[#242429]">
           <span>
-            SUBHUNTER v0.1.0 · MIT OPEN SOURCE ·{' '}
-            {isZh ? '纯确定性时间序列金融引擎，零 LLM 幻觉，零数据上传' : 'Pure Deterministic TypeScript Engine · Zero Cloud · Zero LLM Hallucinations'}
+            SUBHUNTER v0.2.0 · MIT OPEN SOURCE ·{' '}
+            {isZh ? '纯确定性时间序列金融引擎，支持离线 PWA 与微信 .xlsx，零数据上传' : 'Pure Deterministic TypeScript Engine · Offline PWA · Native WeChat .xlsx · Zero Cloud'}
           </span>
           <div className="flex items-center gap-3">
             <a
@@ -885,6 +1012,15 @@ export function App() {
       />
 
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} lang={lang} />
+
+      <PwaInstallModal
+        open={installModalOpen}
+        onClose={() => setInstallModalOpen(false)}
+        lang={lang}
+        isStandalone={isStandalone}
+        canNativePrompt={Boolean(deferredInstallPrompt)}
+        onTriggerNativeInstall={() => void handleTriggerNativeInstall()}
+      />
 
       {/* Subtle Toast */}
       {toast && (

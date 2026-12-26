@@ -4,18 +4,34 @@
 
 # SubHunter (刺客猎手)
 
-**100% Local-First Offline Subscription Assassin & Stealth Price-Hike Hunter for WeChat Pay, Alipay & Global Bank/Credit-Card CSVs.**
+**100% Local-First Offline Subscription Assassin & Stealth Price-Hike Hunter for WeChat Pay (`.xlsx` & `.csv`), Alipay & Global Bank/Credit-Card CSVs.**
 
-*Zero Bank Passwords · Zero Cloud Upload · Pure Deterministic TypeScript · Open-Source Local Rocket Money Alternative*
+*Installable Offline PWA · Zero Bank Passwords · Zero Cloud Upload · Pure Deterministic TypeScript · Open-Source Local Rocket Money Alternative*
 
-[![Live Offline Web App](https://img.shields.io/badge/Live_Offline_App-GitHub_Pages-0C0C0E?style=flat-square)](https://xixihhhh.github.io/subhunter/)
+[![Live Offline PWA](https://img.shields.io/badge/Live_Offline_PWA-GitHub_Pages-0C0C0E?style=flat-square)](https://xixihhhh.github.io/subhunter/)
 [![CI](https://img.shields.io/github/actions/workflow/status/xixihhhh/subhunter/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/xixihhhh/subhunter/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/xixihhhh/subhunter?style=flat-square&color=DC2626)](https://github.com/xixihhhh/subhunter/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-15803D?style=flat-square)](LICENSE)
 
-[**Launch Offline Web App →**](https://xixihhhh.github.io/subhunter/) &nbsp;·&nbsp; [**简体中文文档 (README.zh-CN.md)**](README.zh-CN.md) &nbsp;·&nbsp; [**CLI Quickstart**](#cli-usage)
+[**Launch Offline PWA →**](https://xixihhhh.github.io/subhunter/) &nbsp;·&nbsp; [**简体中文文档 (README.zh-CN.md)**](README.zh-CN.md) &nbsp;·&nbsp; [**CLI Quickstart**](#cli-usage) &nbsp;·&nbsp; [**llms.txt**](docs/llms.txt)
 
 </div>
+
+---
+
+## Live Interactive Walkthrough
+
+<img src="docs/assets/demo.gif" alt="SubHunter v0.2.0 Live Offline Demo — Catching Red Assassin Traps, Marking Killed Savings, Annual Category Breakdown & Redacted Share Card" width="100%" />
+
+---
+
+## What's New in v0.2.0
+
+- **True Offline Installable PWA**: Cache-first Service Worker (`sw.js`), Web App Manifest (`manifest.webmanifest`), bespoke icons, and one-click **"Install Offline App"** header trigger — audit statements even in airplane mode.
+- **Native Pure-JS WeChat Pay `.xlsx` Parser**: Zero external dependencies! Built-in pure-JS ZIP + RFC-1951 DEFLATE + OOXML XML + Excel serial date parser (`src/engine/xlsx-parser.ts`) works identically in Browser RAM and Node CLI (`accept=".csv,.txt,.xlsx"`).
+- **Interactive Custom CSV Column Mapper**: Preview sample rows with color-coded column role badges and bind `Date / Merchant / Amount / Direction (optional) / Currency (optional)` for any bank CSV worldwide.
+- **Annual Category Breakdown Chart**: Swiss-editorial segmented allocation ribbon + interactive horizontal bars showing annual/monthly spend, trap density, live forest-green killed savings, and click-to-filter drilldowns.
+- **SEO & AI Discovery Kit**: Open Graph & Twitter Cards, `SoftwareApplication` JSON-LD schema, `robots.txt`, `sitemap.xml`, and `llms.txt`.
 
 ---
 
@@ -50,7 +66,7 @@ Subscription tracking apps like Rocket Money demand your bank login credentials,
 
 | Module | What It Does |
 | --- | --- |
-| **Multi-Platform Parsers** (`src/engine/parsers.ts`) | Native parsers for **WeChat Pay**, **Alipay** (modern & classic, automatic **GB18030 / GBK / UTF-8 BOM / UTF-16** decoding via `TextDecoder('gb18030')`), **Chase**, **Amex**, **Apple Card**, **Revolut**, **Wise**, **Monzo**, plus an interactive **Custom CSV Column Mapper** for any bank export. |
+| **Multi-Platform Parsers** (`src/engine/parsers.ts`, `xlsx-parser.ts`) | Native pure-JS **WeChat Pay `.xlsx` & `.csv`** parser (zero-dep ZIP + DEFLATE + XML + Excel serial dates), **Alipay** (modern & classic, automatic **GB18030 / GBK / UTF-8 BOM / UTF-16** decoding), **Chase**, **Amex**, **Apple Card**, **Revolut**, **Wise**, **Monzo**, plus an interactive **Custom CSV Column Mapper** (`Date / Merchant / Amount / Direction / Currency`). |
 | **Transfer & Refund Deduplicator** (`src/engine/dedup.ts`) | Automatically cancels out internal transfers (`银行卡 ↔ 零钱通 / 余额宝 / 理财通`, ACH top-ups), credit card repayments (`信用卡还款`, `花呗还款`, `AUTOMATIC PAYMENT - THANK YOU`), closed orders, AND matches reversed refunds within a configurable **±14 day** window — inspectable side-by-side in the **Dedup Transparency Drawer**. |
 | **Time-Series Trap Detector** (`src/engine/detector.ts`) | Groups transactions via a 55+ **Bilingual Merchant Alias Dictionary** (`Apple.com/bill` + `云上贵州` + `iTunes`, `WPS` + `金山办公`, `百度网盘`, `夸克`, `爱奇艺`, `腾讯视频`, `Adobe`, `Netflix`, `Spotify`, `ChatGPT`, `Dropbox`, etc.), detects **Weekly / Monthly / Quarterly / Annual / Micro-Cluster** cadences, and flags **4 high-pain traps**: |
 | 1. **Trial-to-Paid Trap** | Catches `¥1 → ¥28` (28×) or `$0.99 → $39.99` (40×) intro-price ambush renewals. |
@@ -70,8 +86,8 @@ Audit a folder of bank/wallet CSVs directly from your terminal:
 # Run directly from a cloned repo or published package
 npx subhunter scan ./bills/ --lang en --currency USD
 
-# Audit Chinese WeChat + Alipay exports in Chinese table view
-npx subhunter scan ./wechat.csv ./alipay.csv --lang zh --currency CNY
+# Audit Chinese WeChat (.xlsx or .csv) + Alipay exports in Chinese table view
+npx subhunter scan ./wechat.xlsx ./alipay.csv --lang zh --currency CNY
 
 # Export Markdown, JSON, CSV, or .ICS renewal reminders
 npx subhunter scan ./bills/ --format markdown --out annual-audit.md
@@ -96,7 +112,7 @@ npx subhunter scan ./bills/ --strict --min-hike 15 --refund-days 14
 
 | Key | Action |
 | --- | --- |
-| `1` / `2` / `3` / `4` | Switch Assassins Ledger / Recurrence Heatmap / Upcoming Renewals / All Transactions |
+| `1` / `2` / `3` / `4` / `5` | Switch Assassins Ledger / Categories Chart / Recurrence Heatmap / Upcoming Renewals / All Transactions |
 | `/` | Focus search input |
 | `T` | Toggle Alabaster Light / Obsidian Dark theme |
 | `L` | Toggle 简体中文 / English UI |
@@ -114,7 +130,7 @@ git clone https://github.com/xixihhhh/subhunter.git
 cd subhunter
 npm install
 npm run typecheck   # Strict TypeScript check
-npm test            # Run 57 Vitest unit & CLI integration tests
+npm test            # Run 65 Vitest unit & CLI integration tests
 npm run build       # Build offline Web App (docs/) + standalone CLI (dist/cli.js)
 npm run dev         # Start local Vite dev server
 ```
