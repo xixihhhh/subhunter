@@ -6,7 +6,7 @@
 
 **100% 本地离线运行的「订阅刺客」与「悄然涨价」审计雷达 —— 专为微信支付 / 支付宝加密 `.zip`（与 `.xlsx` / `.csv`）及海外银行信用卡 CSV 账单打造。**
 
-*可安装离线桌面 PWA · 加密 `.zip` 直接本地解密 · 实时零上传隐私审计 · 零银行密码 · 纯确定性 TypeScript 金融引擎*
+*可安装离线桌面 PWA · 加密 `.zip` 直接本地解密 · 浏览器外部请求记录 · 零银行密码 · 纯确定性 TypeScript 金融引擎*
 
 [![在线离线版 PWA](https://img.shields.io/badge/在线打开_纯本地_PWA-GitHub_Pages-0C0C0E?style=flat-square)](https://xixihhhh.github.io/subhunter/)
 [![CI](https://img.shields.io/github/actions/workflow/status/xixihhhh/subhunter/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/xixihhhh/subhunter/actions/workflows/ci.yml)
@@ -40,7 +40,7 @@
 <summary>历史版本亮点 (v0.3.0 & v0.2.0)</summary>
 
 - **微信 / 支付宝加密 `.zip` 直接本地解密**：直接拖入微信/支付宝 6 位密码 `.zip`（支持 PKWARE ZipCrypto & AES-256），本地内存秒解 `.xlsx`/`.csv`。
-- **内置 3 步账单导出指南 & 可点击实时零上传隐私审计气泡**：`PerformanceObserver` 实时校验 `Uploaded Bytes: 0 B · External Requests: 0`。
+- 在顶栏查看浏览器观测到的外部资源请求次数。该数字不能测量上传流量，文件在本机处理。
 - **真·离线可安装 PWA & 原生纯 JS 微信 `.xlsx` 解析器**：Cache-First Service Worker (`sw.js`)、自定义 CSV 列映射器与年度品类分布图。
 
 </details>
@@ -108,7 +108,7 @@
 
 ## CLI 命令行用法
 
-适合极客与年度个人财务自动审计。为避免 npm 公共仓库同名第三方包冲突，请直接通过官方 GitHub Release `.tgz` 地址免安装运行（零外部依赖）：
+适合极客与年度个人财务自动审计。npm 的同名旧包已撤下，请直接通过官方 GitHub Release `.tgz` 地址免安装运行（零外部依赖）：
 
 ```bash
 # 扫描整个账单文件夹（自动递归读取全部 CSV / XLSX，自动识别 GB18030/UTF-8）

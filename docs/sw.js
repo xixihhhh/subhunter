@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'subhunter-v0.4.0';
+const CACHE_VERSION = 'subhunter-v0.4.0-d19f9c91a9e7';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -39,28 +39,41 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  const scope = new URL(self.registration.scope);
+  if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
 
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) {
-        return cached;
+  // Never store a deep link, error page or query result over the installed shell.
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(async () => {
+        const cache = await caches.open(CACHE_VERSION);
+        return (await cache.match('./index.html')) || offline();
+      })
+    );
+    return;
+  }
+
+  // Match this app's cache only. A missing asset must never receive HTML.
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_VERSION);
+    const hit = await cache.match(request);
+    if (hit) return hit;
+    try {
+      const response = await fetch(request);
+      if (response.status === 200 && response.type === 'basic' && !response.redirected && !url.search) {
+        await cache.put(request, response.clone()).catch(() => {});
       }
-
-      return fetch(request)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => {
-          if (request.mode === 'navigate') {
-            return caches.match('./index.html');
-          }
-          return new Response('Offline', { status: 503, statusText: 'Offline' });
-        });
-    })
-  );
+      return response;
+    } catch {
+      return offline();
+    }
+  })());
 });
+
+function offline() {
+  return new Response('Unavailable offline', {
+    status: 503,
+    statusText: 'Service Unavailable',
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+}

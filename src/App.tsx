@@ -750,7 +750,7 @@ export function App() {
               </div>
             </div>
 
-            {/* Interactive Live Zero-Upload Privacy Audit Popover (Row 2 on 390px mobile, inline on sm+) */}
+            {/* Browser network activity (Row 2 on 390px mobile, inline on sm+) */}
             <div className="order-3 flex basis-full items-center justify-between gap-2 border-t border-[#E2DFD7]/80 pt-1.5 sm:order-2 sm:basis-auto sm:border-t-0 sm:pt-0 dark:border-[#242429]">
               <PrivacyAuditPopover lang={lang} />
               <button

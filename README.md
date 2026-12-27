@@ -6,7 +6,7 @@
 
 **100% Local-First Offline Subscription Assassin & Stealth Price-Hike Hunter for Encrypted WeChat Pay / Alipay (`.zip`, `.xlsx` & `.csv`) & Global Bank/Credit-Card CSVs.**
 
-*Installable Offline PWA · Direct Encrypted `.zip` Unpacker · Live Zero-Upload Privacy Audit · Zero Bank Passwords · Pure Deterministic TypeScript*
+*Installable Offline PWA · Direct Encrypted `.zip` Unpacker · Browser network activity · Zero Bank Passwords · Pure Deterministic TypeScript*
 
 [![Live Offline PWA](https://img.shields.io/badge/Live_Offline_PWA-GitHub_Pages-0C0C0E?style=flat-square)](https://xixihhhh.github.io/subhunter/)
 [![CI](https://img.shields.io/github/actions/workflow/status/xixihhhh/subhunter/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/xixihhhh/subhunter/actions/workflows/ci.yml)
@@ -41,7 +41,7 @@
 
 - **Encrypted WeChat Pay & Alipay `.zip` Direct Unpacker**: Drop password-protected `.zip` bill exports directly (`accept=".csv,.txt,.xlsx,.zip"`), enter the 6-digit password in a local RAM modal (supports both **PKWARE ZipCrypto** used by WeChat Pay and **AES-256**), and run the full assassin audit immediately — zero manual unzipping, zero cloud upload.
 - **Built-in 3-Step Statement Export Playbook**: Collapsible tap-by-tap export guide right inside the upload zone (EN & ZH) covering **WeChat Pay**, **Alipay**, and **Apple Card / Chase / Bank CSV**.
-- **Clickable Live Zero-Upload Privacy Audit Popover**: Inspect live `PerformanceObserver` proof (`Uploaded Bytes: 0 B · External Requests: 0`) and Airplane Mode status.
+- The network panel counts cross-origin resources observed by the browser. It cannot measure upload bytes. Files are processed locally.
 - **True Offline Installable PWA & Native Pure-JS WeChat Pay `.xlsx` Parser**: Cache-first Service Worker (`sw.js`), pure-JS `.xlsx` parser, interactive Custom CSV Column Mapper, and Annual Category Breakdown Chart.
 
 </details>
@@ -93,7 +93,7 @@ Subscription tracking apps like Rocket Money demand your bank login credentials,
 
 ## CLI Usage
 
-Audit a folder of bank/wallet statements directly from your terminal using the official verified GitHub Release tarball (avoiding third-party package name collisions on npmjs):
+Audit a folder of bank/wallet statements directly from your terminal using the official verified GitHub Release tarball (the old unscoped npm package was unpublished):
 
 ```bash
 # Run directly via official GitHub Release tarball (zero-hijack, zero runtime dependencies)

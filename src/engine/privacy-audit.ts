@@ -48,7 +48,7 @@ export function formatAuditBytes(bytes: number): string {
 
 /**
  * Pure audit calculator over PerformanceResourceTiming entries.
- * Counts external requests and any bytes transmitted to external API endpoints.
+ * Resource Timing describes responses, not request payloads. Count only explicit outbound bytes.
  */
 export function computePrivacyAuditSnapshot(
   entries: ReadonlyArray<ResourceTimingLike>,
@@ -62,16 +62,12 @@ export function computePrivacyAuditSnapshot(
 ): PrivacyAuditSnapshot {
   const externalUrls: string[] = [];
   let sameOriginResources = 0;
-  let uploadedBytes = Math.max(0, options?.extraUploadedBytes ?? 0);
+  const uploadedBytes = Math.max(0, options?.extraUploadedBytes ?? 0);
 
   for (const entry of entries) {
     if (!entry || !entry.name) continue;
     if (isExternalResourceUrl(entry.name, currentOrigin)) {
       externalUrls.push(entry.name);
-      const initiator = (entry.initiatorType ?? '').toLowerCase();
-      if (initiator === 'fetch' || initiator === 'xmlhttprequest' || initiator === 'beacon') {
-        uploadedBytes += Math.max(0, entry.transferSize ?? entry.encodedBodySize ?? 0);
-      }
     } else {
       sameOriginResources++;
     }

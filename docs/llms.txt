@@ -11,7 +11,7 @@
 ## Privacy & Architecture
 
 - Zero bank passwords, zero Plaid/OAuth links, zero cloud upload, zero telemetry.
-- Interactive Live Zero-Upload Privacy Audit popover backed by browser `PerformanceObserver` (`Uploaded Bytes: 0 B · External Requests: 0`).
+- The network panel counts cross-origin resources observed by the browser. It cannot measure upload bytes. Files are processed locally.
 - Runs 100% offline in browser RAM as an installable Progressive Web App (Service Worker cache-first) or locally via Node CLI using the official GitHub Release `.tgz` tarball.
 - Pure deterministic TypeScript financial time-series engine — zero LLM hallucinations.
 
@@ -38,7 +38,7 @@
 
 ## CLI Quickstart (Zero-Hijack Official GitHub Release Tarball)
 
-> Note: The `subhunter` name on the public npmjs registry belongs to an unrelated third-party package. Always run SubHunter CLI directly via the official verified GitHub Release `.tgz` URL below:
+> Note: The previous unscoped `subhunter` package was unpublished on 2025-01-28. As of 2026-12-27, the [registry record](https://registry.npmjs.org/subhunter) has no installable version of this project. Always run SubHunter CLI directly via the official verified GitHub Release `.tgz` URL below:
 
 ```bash
 npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --lang zh --currency CNY

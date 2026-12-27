@@ -41,7 +41,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build:web": "node scripts/clean-docs.mjs && vite build",
+    "build:web": "node scripts/clean-docs.mjs && vite build && node scripts/postbuild-pwa.mjs",
     "build:cli": "node scripts/build-cli.mjs",
     "build": "npm run build:web && npm run build:cli",
     "preview": "vite preview",

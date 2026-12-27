@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ShieldCheck, Wifi, WifiOff, X } from 'lucide-react';
 import {
-  formatAuditBytes,
   subscribePrivacyAudit,
   type PrivacyAuditSnapshot,
 } from '../engine/privacy-audit';
@@ -54,7 +53,6 @@ export const PrivacyAuditPopover: React.FC<PrivacyAuditPopoverProps> = ({
   const copy = UI_COPY[lang];
   const isZh = lang === 'zh';
   const isZeroClean = snapshot.uploadedBytes === 0 && snapshot.externalRequests === 0;
-  const formattedBytes = formatAuditBytes(snapshot.uploadedBytes);
 
   return (
     <div ref={containerRef} className="relative inline-block">
@@ -64,7 +62,7 @@ export const PrivacyAuditPopover: React.FC<PrivacyAuditPopoverProps> = ({
         aria-expanded={open}
         aria-haspopup="dialog"
         data-testid="privacy-audit-trigger"
-        title={isZh ? '点击查看实时零上传隐私审计' : 'Click to inspect live zero-upload privacy audit'}
+        title={copy.privacyAuditTitle}
         className="group inline-flex items-center gap-1.5 rounded-none border border-[#BBF7D0] bg-[#F0FDF4]/85 px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-[#15803D] transition-colors hover:border-[#15803D] hover:bg-[#DCFCE7] dark:border-[#22C55E]/35 dark:bg-[#22C55E]/10 dark:text-[#4ADE80] dark:hover:border-[#4ADE80] dark:hover:bg-[#22C55E]/20"
       >
         <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#15803D] dark:bg-[#22C55E]" />
@@ -127,17 +125,13 @@ export const PrivacyAuditPopover: React.FC<PrivacyAuditPopoverProps> = ({
                   : 'border-[#FECACA] bg-[#FEF2F2] dark:border-[#EF4444]/35 dark:bg-[#EF4444]/10'
               }`}
             >
-              <div className="font-mono text-[12px] font-bold tabular-nums text-[#15803D] dark:text-[#4ADE80]">
-                Uploaded Bytes: {formattedBytes} · External Requests: {snapshot.externalRequests}
+              <div className="font-mono text-[12px] font-bold tabular-nums">
+                {isZh ? '浏览器观测到的外部请求：' : 'External requests observed: '}{snapshot.externalRequests}
               </div>
-              {isZh && (
-                <div className="mt-1 font-mono text-[11px] font-semibold tabular-nums text-[#166534] dark:text-[#86EFAC]">
-                  已上传字节：{formattedBytes} · 外部网络请求：{snapshot.externalRequests} 次
-                </div>
-              )}
+              {isZeroClean && <p>{isZh ? '未观测到联网上传' : 'No online upload observed'}</p>}
               <div className="mt-1.5 flex items-center justify-between border-t border-[#BBF7D0]/70 pt-1.5 font-mono text-[10px] text-[#5C5A54] dark:border-[#22C55E]/20 dark:text-[#A1A1AA]">
                 <span>
-                  {isZh ? '同源静态壳资源' : 'Same-origin static shell'}: {snapshot.sameOriginResources}
+                  {isZh ? '本站资源' : 'Same-site resources'}: {snapshot.sameOriginResources}
                 </span>
                 <span className="text-[#15803D] dark:text-[#4ADE80]">
                   PerformanceObserver: {snapshot.observerActive ? 'LIVE' : 'READY'}
@@ -148,9 +142,6 @@ export const PrivacyAuditPopover: React.FC<PrivacyAuditPopoverProps> = ({
             {/* Bilingual Airplane Mode Tip */}
             <div className="border-l-2 border-[#0C0C0E] bg-[#F7F6F2] px-3 py-2 text-[11.5px] leading-relaxed text-[#272623] dark:border-[#71717A] dark:bg-[#18181C] dark:text-[#D4D4D8]">
               <p className="font-medium">{copy.privacyAuditTip}</p>
-              <p className="mt-1 font-mono text-[10.5px] text-[#5C5A54] dark:text-[#A1A1AA]">
-                {copy.privacyAuditTipAlt}
-              </p>
             </div>
 
             <p className="text-[11px] leading-snug text-[#78756E]">

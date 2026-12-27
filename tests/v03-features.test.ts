@@ -347,7 +347,8 @@ describe('Live Zero-Upload Privacy Audit (`src/engine/privacy-audit.ts`)', () =>
     expect(isExternalResourceUrl('https://analytics.example.com/collect', origin)).toBe(true);
     const snap = computePrivacyAuditSnapshot(entries, origin);
     expect(snap.externalRequests).toBe(2);
-    expect(snap.uploadedBytes).toBe(2048);
+    expect(snap.uploadedBytes).toBe(0); // transferSize is a response size
+    expect(computePrivacyAuditSnapshot(entries, origin, { extraUploadedBytes: 37 }).uploadedBytes).toBe(37);
     expect(snap.sameOriginResources).toBe(1);
     expect(formatAuditBytes(0)).toBe('0 B');
     expect(formatAuditBytes(512)).toBe('512 B');
