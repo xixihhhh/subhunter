@@ -80,7 +80,11 @@ export function formatMoney(
 }
 
 export function normalizeCurrencyCode(raw?: string, fallback: CurrencyCode = 'CNY'): CurrencyCode {
-  if (!raw) return fallback;
+  return recognizedCurrency(raw) ?? fallback;
+}
+
+export function recognizedCurrency(raw?: string): CurrencyCode | undefined {
+  if (!raw) return;
   const s = raw.trim().toUpperCase();
   if (s === 'CNY' || s === 'RMB' || s === 'CNH' || s === '¥' || s === '￥' || s.includes('人民币')) return 'CNY';
   if (s === 'USD' || s === 'US$' || s === '$' || s.includes('美元')) return 'USD';
@@ -88,5 +92,4 @@ export function normalizeCurrencyCode(raw?: string, fallback: CurrencyCode = 'CN
   if (s === 'GBP' || s === '£' || s.includes('英镑')) return 'GBP';
   if (s === 'JPY' || s === 'JP¥' || s.includes('日元')) return 'JPY';
   if (s === 'HKD' || s === 'HK$' || s.includes('港币')) return 'HKD';
-  return fallback;
 }

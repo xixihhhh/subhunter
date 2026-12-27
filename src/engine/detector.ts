@@ -73,19 +73,29 @@ function cadenceMultiplier(cadence: Cadence, avgIntervalDays: number): number {
   }
 }
 
-function cadenceExpectedDays(cadence: Cadence, avgIntervalDays: number): number {
-  switch (cadence) {
-    case 'weekly':
-      return 7;
-    case 'monthly':
-      return 30;
-    case 'quarterly':
-      return 91;
-    case 'annual':
-      return 365;
-    case 'micro_cluster':
-      return Math.max(14, Math.round(avgIntervalDays || 30));
+/** Anchor calendar cadences to the last actual charge, avoiding month-end drift. */
+export function projectedBillingDate(
+  lastSeen: string, cadence: Cadence, averageDays: number, onOrAfter: string = lastSeen
+): string {
+  const last = new Date(lastSeen + 'T12:00:00Z');
+  const target = new Date(onOrAfter + 'T12:00:00Z');
+  const months = cadence === 'annual' ? 12 : cadence === 'quarterly' ? 3 : cadence === 'monthly' ? 1 : 0;
+  if (!months) {
+    const step = cadence === 'weekly' ? 7 : Math.max(14, Math.round(averageDays || 30));
+    const count = Math.max(1, Math.ceil((target.getTime() - last.getTime()) / (DAY_MS * step)));
+    return addDaysIso(lastSeen, count * step);
   }
+  const year = last.getUTCFullYear();
+  const month = last.getUTCMonth();
+  const delta = (target.getUTCFullYear() - year) * 12 + target.getUTCMonth() - month;
+  const count = Math.max(1, Math.ceil(delta / months));
+  const dateAt = (n: number) => {
+    const m = month + months * n;
+    const lastDay = new Date(Date.UTC(year, m + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(year, m, Math.min(lastDay, last.getUTCDate()))).toISOString().slice(0, 10);
+  };
+  const next = dateAt(count);
+  return next < onOrAfter ? dateAt(count + 1) : next;
 }
 
 function detectStreamCadence(
@@ -508,10 +518,7 @@ export function detectSubscriptions(
     if (combinedTxs.length >= 8) riskScore += 6;
     riskScore = Math.min(99, riskScore);
 
-    const nextExpectedDate = addDaysIso(
-      latestTx.date,
-      cadenceExpectedDays(primaryStream.cadence, primaryStream.avgIntervalDays)
-    );
+    const nextExpectedDate = projectedBillingDate(latestTx.date, primaryStream.cadence, primaryStream.avgIntervalDays);
 
     const amountsBase = combinedTxs.map((t) => t.amountInBase);
 
@@ -638,22 +645,12 @@ export function detectSubscriptions(
   const categoryBreakdown = computeCategoryBreakdown(assassins);
 
   // Upcoming renewals anchored relative to latest statement date (deterministic!)
-  const latestStatementMs =
-    activeExpenses.length > 0
-      ? Math.max(...activeExpenses.map((t) => t.timestamp))
-      : Date.now();
-
+  const anchor = allTransactions.reduce((date, tx) => tx.date > date ? tx.date : date, '');
+  const latestStatementMs = Date.parse(anchor + 'T12:00:00Z');
   const upcomingRenewals: UpcomingRenewal[] = assassins
     .map((a) => {
-      let nextDate = a.nextExpectedDate;
-      let nextMs = Date.parse(`${nextDate}T12:00:00Z`);
-      const stepDays = cadenceExpectedDays(a.cadence, a.avgIntervalDays);
-      let guard = 0;
-      while (nextMs < latestStatementMs && guard < 24) {
-        nextDate = addDaysIso(nextDate, stepDays);
-        nextMs = Date.parse(`${nextDate}T12:00:00Z`);
-        guard++;
-      }
+      const nextDate = projectedBillingDate(a.lastSeen, a.cadence, a.avgIntervalDays, anchor);
+      const nextMs = Date.parse(nextDate + 'T12:00:00Z');
       const daysUntil = Math.max(0, Math.round((nextMs - latestStatementMs) / DAY_MS));
       return {
         assassinId: a.id,
@@ -739,6 +736,9 @@ export function platformNameEn(p: Platform): string {
       return 'Wise';
     case 'monzo':
       return 'Monzo';
+    case 'cmb': return 'CMB';
+    case 'icbc': return 'ICBC';
+    case 'paypal': return 'PayPal';
     default:
       return 'Custom CSV';
   }
@@ -762,6 +762,9 @@ export function platformNameZh(p: Platform): string {
       return 'Wise';
     case 'monzo':
       return 'Monzo';
+    case 'cmb': return '招商银行';
+    case 'icbc': return '工商银行';
+    case 'paypal': return 'PayPal';
     default:
       return '自定义账单';
   }

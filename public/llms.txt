@@ -1,11 +1,11 @@
-# SubHunter (刺客猎手) v0.4.0
+# SubHunter (刺客猎手) v0.5.0
 
 > 100% local-first offline subscription assassin & stealth price-hike radar for encrypted WeChat Pay / Alipay (`.zip` / `.xlsx` / `.csv`), and global bank/credit-card CSVs — featuring a Custom Local Rules Engine, Multi-Currency FX Dashboard, and Next-30-Day Renewal Forecast.
 
 - Live Offline PWA: https://xixihhhh.github.io/subhunter/
 - Repository: https://github.com/xixihhhh/subhunter
 - Releases: https://github.com/xixihhhh/subhunter/releases
-- Official CLI Tarball (v0.4.0): https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz
+- Official CLI Tarball (v0.5.0): https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz
 - License: MIT (Free, Open Source)
 
 ## Privacy & Architecture
@@ -20,7 +20,8 @@
 - **Encrypted WeChat Pay & Alipay `.zip`**: Pure-JS local RAM unpacker supporting both PKWARE ZipCrypto (WeChat/Alipay default) and AES-256 — drop the password-protected `.zip` directly and enter the 6-digit password.
 - **WeChat Pay (微信支付)**: Native pure-JS `.xlsx` spreadsheet parser (ZIP + DEFLATE + XML + Excel serial dates + metadata preamble handling) AND `.csv`.
 - **Alipay (支付宝)**: Modern & classic `.csv` with automatic `GB18030 / GBK / UTF-8 BOM / UTF-16` decoding.
-- **Global Banks & Cards**: Chase, American Express, Apple Card, Revolut, Wise, Monzo.
+- **Global Banks & Cards**: CMB, ICBC, PayPal Activity, Chase, American Express, Apple Card, Revolut, Wise, Monzo.
+- **Renewal calendars**: RFC 5545 with 7-day and 1-day reminders. Use --format ics --ics-scope annual-trial or --subscription <id>.
 - **Any Custom Bank CSV & Clipboard Paste**: Interactive Custom CSV Column Mapper (`Date`, `Merchant`, `Amount`, optional `Direction` & `Currency`) plus `Ctrl+V / Cmd+V` spreadsheet paste.
 
 ## Core Capabilities
@@ -41,9 +42,9 @@
 > Note: The previous unscoped `subhunter` package was unpublished on 2025-01-28. As of 2026-12-27, the [registry record](https://registry.npmjs.org/subhunter) has no installable version of this project. Always run SubHunter CLI directly via the official verified GitHub Release `.tgz` URL below:
 
 ```bash
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --lang zh --currency CNY
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./wechat.xlsx ./alipay.csv --format markdown --out audit.md
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter demo cn --lang zh
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter demo global --currency USD --format json
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter guides adobe
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz subhunter scan ./bills/ --lang zh --currency CNY
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz subhunter scan ./wechat.xlsx ./alipay.csv --format markdown --out audit.md
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz subhunter demo cn --lang zh
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz subhunter demo global --currency USD --format json
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz subhunter guides adobe
 ```

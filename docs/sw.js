@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'subhunter-v0.4.0-d19f9c91a9e7';
+const CACHE_VERSION = 'subhunter-v0.5.0-78623ba5c3f0';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',

@@ -4,6 +4,11 @@ All notable changes to **SubHunter (刺客猎手)** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-27
+
+- Detect CMB debit/credit, ICBC and PayPal Activity statements, including GB18030, split or signed amounts, transaction times, status and refund references.
+- Export local calendars for one subscription, all active, annual/trial conversions or flagged entries. Include 7-day and 1-day alarms, cancellation instructions, UTF-8 line folding and month-end-aware recurrence.
+
 ## [0.4.0] - 2026-12-26
 
 ### Added

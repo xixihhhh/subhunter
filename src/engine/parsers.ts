@@ -1,6 +1,7 @@
+import { detectBankPreset, readBankColumns, timeZoneOffset } from './bank-presets';
 import { parseCsvMatrix } from './csv';
 import { decodeStatementBytes } from './encoding';
-import { convertCurrency, normalizeCurrencyCode, roundMoney } from './fx';
+import { convertCurrency, normalizeCurrencyCode, recognizedCurrency, roundMoney } from './fx';
 import { resolveMerchant } from './merchants';
 import { isXlsxBytes, parseXlsxMatrix } from './xlsx-parser';
 import type {
@@ -39,11 +40,10 @@ export function parseFlexibleDate(raw: string): { iso: string; timestamp: number
     const hour = m[4] ? Number(m[4]) : 12;
     const min = m[5] ? Number(m[5]) : 0;
     const sec = m[6] ? Number(m[6]) : 0;
-    if (isValidYmd(year, month, day)) {
-      const iso = `${year}-${pad2(month)}-${pad2(day)}`;
-      const timestamp = Date.UTC(year, month - 1, day, hour, min, sec);
-      return { iso, timestamp };
-    }
+    if (!isValidYmd(year, month, day) || hour > 23 || min > 59 || sec > 59) return null;
+    const iso = `${year}-${pad2(month)}-${pad2(day)}`;
+    const timestamp = Date.UTC(year, month - 1, day, hour, min, sec);
+    return { iso, timestamp };
   }
 
   // MM/DD/YYYY (US banks: Chase, Amex, Apple Card) or DD/MM/YYYY (UK/EU banks: Wise, Monzo)
@@ -75,11 +75,10 @@ export function parseFlexibleDate(raw: string): { iso: string; timestamp: number
       day = b;
     }
 
-    if (isValidYmd(year, month, day)) {
-      const iso = `${year}-${pad2(month)}-${pad2(day)}`;
-      const timestamp = Date.UTC(year, month - 1, day, hour, min, sec);
-      return { iso, timestamp };
-    }
+    if (!isValidYmd(year, month, day) || hour > 23 || min > 59 || sec > 59) return null;
+    const iso = `${year}-${pad2(month)}-${pad2(day)}`;
+    const timestamp = Date.UTC(year, month - 1, day, hour, min, sec);
+    return { iso, timestamp };
   }
 
   // Fallback native Date.parse for ISO strings like 2025-07-04T09:15:00Z
@@ -94,7 +93,7 @@ export function parseFlexibleDate(raw: string): { iso: string; timestamp: number
 }
 
 function isValidYmd(y: number, m: number, d: number): boolean {
-  return y >= 1990 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31;
+  return y >= 1990 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= new Date(Date.UTC(y, m, 0)).getUTCDate();
 }
 
 function pad2(n: number): string {
@@ -115,10 +114,15 @@ export function parseMoneyCell(raw: string): { value: number; currencyHint?: Cur
 
   // Handle accounting negatives like ($12.34)
   const isParenNeg = /^\(.*\)$/.test(s);
-  const cleaned = s
-    .replace(/[¥￥$€£,\s]/g, '')
-    .replace(/^(?:HK|JP|US|CNY|RMB|USD|EUR|GBP|JPY|HKD)/i, '')
-    .replace(/[()]/g, '');
+  let cleaned = s
+    .replace(/[¥￥$€£\s()]/g, '')
+    .replace(/^([+-]?)(?:CNY|RMB|USD|EUR|GBP|JPY|HKD|HK|JP|US)/i, '$1');
+  if (/^[+-]?\d{1,3}(?:\.\d{3})*,\d{2}$/.test(cleaned)) {
+    cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+  } else {
+    if (cleaned.includes(',') && !/^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(cleaned)) return null;
+    cleaned = cleaned.replace(/,/g, '');
+  }
 
   if (!cleaned || cleaned === '-' || cleaned === '/') return null;
   const num = Number(cleaned);
@@ -126,7 +130,7 @@ export function parseMoneyCell(raw: string): { value: number; currencyHint?: Cur
   return { value: isParenNeg ? -Math.abs(num) : num, currencyHint };
 }
 
-function findHeaderRow(rows: string[][]): {
+function findHeaderRow(rows: string[][], fileName: string): {
   platform: Platform;
   headerRowIndex: number;
   headers: string[];
@@ -145,6 +149,9 @@ function findHeaderRow(rows: string[][]): {
     if (nonEmpty.length < 3) continue;
 
     const norm = row.map((c) => c.toLowerCase().replace(/\s+/g, ''));
+
+    const bank = detectBankPreset(row, fileName + ' ' + rows.slice(0, i).flat().join(' '));
+    if (bank) return { platform: bank, headerRowIndex: i, headers: row };
 
     // WeChat Pay header: 交易时间,交易类型,交易对方,商品,收/支,金额(元),支付方式,当前状态...
     if (
@@ -329,7 +336,7 @@ export function parseStatementFile(
     };
   }
 
-  const detected = findHeaderRow(matrix);
+  const detected = findHeaderRow(matrix, file.name);
   const platform: Platform = file.customMapping ? 'custom' : (file.platformOverride ?? detected.platform);
   const headerRowIndex = file.customMapping?.headerRowIndex ?? detected.headerRowIndex;
   const headers = matrix[headerRowIndex] ?? detected.headers;
@@ -371,7 +378,8 @@ export function parseStatementFile(
     };
   }
 
-  const txs = parseKnownPlatformRows(platform, headers, dataRows, file, baseCurrency, fxRates, warnings);
+  const txs = parseKnownPlatformRows(platform, headers, dataRows, file, baseCurrency, fxRates, warnings,
+    matrix.slice(0, headerRowIndex).flat().join(' '));
 
   return {
     fileId: file.id,
@@ -395,9 +403,11 @@ function parseKnownPlatformRows(
   file: StatementFileInput,
   baseCurrency: CurrencyCode,
   fxRates: Record<CurrencyCode, number>,
-  warnings: string[]
+  warnings: string[],
+  preamble: string
 ): NormalizedTx[] {
   const transactions: NormalizedTx[] = [];
+  const bankReader = readBankColumns(platform, headers, preamble);
 
   const idxDate = findColIndex(headers, [
     /^交易时间$/,
@@ -419,7 +429,7 @@ function parseKnownPlatformRows(
   const idxOrder = findColIndex(headers, [/^交易单号$/, /^交易订单号$/, /^交易号$/, /^transferwise id$/i, /^transaction id$/i]);
   const idxType = findColIndex(headers, [/^交易类型$/, /^交易分类$/, /^type$/i, /^category$/i]);
 
-  if (idxDate < 0 || idxAmount < 0) {
+  if (!bankReader && (idxDate < 0 || idxAmount < 0)) {
     warnings.push(`Missing essential columns in ${file.name} (${platform}).`);
     return [];
   }
@@ -431,30 +441,39 @@ function parseKnownPlatformRows(
     // Stop at Alipay/WeChat footer separator lines
     if (row[0].startsWith('---') || row[0].startsWith('共') || row[0].startsWith('特别提示')) continue;
 
-    const rawDate = row[idxDate] || (idxFallbackDate >= 0 ? row[idxFallbackDate] : '') || '';
+    const bank = bankReader?.(row);
+    if (bankReader && !bank) continue;
+    const rawDate = bank ? bank.date : row[idxDate] || (idxFallbackDate >= 0 ? row[idxFallbackDate] : '') || '';
     const parsedDate = parseFlexibleDate(rawDate);
     if (!parsedDate) continue;
+    if (bank?.zone) parsedDate.timestamp -= timeZoneOffset(bank.zone) * 60_000;
 
-    const rawAmountStr = row[idxAmount] ?? '';
+    const rawAmountStr = bank?.amount ?? row[idxAmount] ?? '';
     const parsedMoney = parseMoneyCell(rawAmountStr);
     if (!parsedMoney) continue;
 
-    const rawMerchant = (idxMerchant >= 0 ? row[idxMerchant] : '') || '';
-    const rawDesc = (idxDesc >= 0 ? row[idxDesc] : '') || '';
-    const rawType = (idxType >= 0 ? row[idxType] : '') || '';
-    const rawPayMethod = (idxPayMethod >= 0 ? row[idxPayMethod] : '') || '';
-    const rawStatus = (idxStatus >= 0 ? row[idxStatus] : '') || '';
-    const rawOrder = (idxOrder >= 0 ? row[idxOrder] : '') || '';
+    const rawMerchant = bank?.merchant ?? row[idxMerchant] ?? '';
+    const rawDesc = bank?.description ?? row[idxDesc] ?? '';
+    const rawType = bank?.type ?? row[idxType] ?? '';
+    const rawPayMethod = bank?.method ?? row[idxPayMethod] ?? '';
+    const rawStatus = bank?.status ?? row[idxStatus] ?? '';
+    const rawOrder = bank?.order ?? row[idxOrder] ?? '';
 
     let currency: CurrencyCode =
-      platform === 'wechat' || platform === 'alipay'
+      platform === 'wechat' || platform === 'alipay' || platform === 'icbc' || platform === 'cmb'
         ? 'CNY'
         : platform === 'monzo'
           ? 'GBP'
           : 'USD';
 
-    if (idxCurrency >= 0 && row[idxCurrency]) {
-      currency = normalizeCurrencyCode(row[idxCurrency], currency);
+    const rawCurrency = bank?.currency ?? row[idxCurrency];
+    if (rawCurrency) {
+      if (bank && !recognizedCurrency(rawCurrency)) {
+        const warning = 'Skipped unsupported currency: ' + rawCurrency;
+        if (!warnings.includes(warning)) warnings.push(warning);
+        continue;
+      }
+      currency = normalizeCurrencyCode(rawCurrency, currency);
     } else if (parsedMoney.currencyHint) {
       currency = parsedMoney.currencyHint;
     }
@@ -462,7 +481,9 @@ function parseKnownPlatformRows(
     let direction: TxDirection = 'expense';
     const rawDir = idxDir >= 0 ? row[idxDir] : '';
 
-    if (platform === 'wechat' || platform === 'alipay') {
+    if (bank) {
+      direction = bank.direction;
+    } else if (platform === 'wechat' || platform === 'alipay') {
       direction = parseCnDirection(rawDir);
       // Some older Alipay exports leave 收/支 empty for neutral transfers
       if (direction === 'neutral' && /支出/.test(rawStatus)) direction = 'expense';
@@ -519,6 +540,7 @@ function parseKnownPlatformRows(
       paymentMethod: rawPayMethod || platformLabelDefault(platform),
       status: rawStatus || 'Completed',
       orderId: rawOrder || undefined,
+      refundReference: bank?.refundReference || undefined,
     };
 
     transactions.push(tx);
@@ -664,6 +686,12 @@ function platformLabelDefault(platform: Platform): string {
       return 'Wise';
     case 'monzo':
       return 'Monzo';
+    case 'cmb':
+      return 'CMB';
+    case 'icbc':
+      return 'ICBC';
+    case 'paypal':
+      return 'PayPal';
     default:
       return 'Custom CSV';
   }

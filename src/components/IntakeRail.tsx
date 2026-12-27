@@ -316,7 +316,7 @@ export const IntakeRail: React.FC<IntakeRailProps> = ({
                         2
                       </span>
                       <span>
-                        <strong>Chase / Amex / Revolut / Wise / Monzo</strong>:{' '}
+                        <strong>{isZh ? '招商银行 / 工商银行' : 'CMB / ICBC'} / PayPal / Chase / Amex / Revolut / Wise / Monzo</strong>:{' '}
                         {isZh
                           ? '网银或 App 账单明细 → Download / Export as CSV（选择最近 6～12 个月）'
                           : 'Account Activity → Download / Export as CSV (pick 6–12 months for full price-hike radar)'}

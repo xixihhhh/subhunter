@@ -25,6 +25,22 @@
 
 ---
 
+## v0.5.0 原生账单与日历导出
+
+| CSV 预设 | 识别与处理方式 |
+| --- | --- |
+| 招商银行 | 借记卡按交易金额、对手信息识别，信用卡按交易日、记账日、人民币金额和卡号末四位识别。仅含月日时需要账期信息。 |
+| 工商银行 | 支持收支分列和带符号金额，识别紧凑日期与交易时间。外币消费优先使用记账金额和记账币种。 |
+| [PayPal 活动明细](https://developer.paypal.com/reports/activity-download/) | 识别日期、时间、时区、商户、类型、状态、币种、Gross 与 Net。优先取 Gross，跳过 Pending 和 Denied，用原交易号核对退款。 |
+
+中文账单支持 UTF-8、GBK/GB18030 以及带千分位的引号金额。[测试样本](./tests/fixtures)均为合成数据。历史报告以账期末为基准。「续费」页按今天推算下一次扣款，自动排除已标记取消的订阅。可以导出年付和试用转正、全部风险项、所有活跃订阅或仅一项。把 [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545.html) 日历文件导入日历应用，每项包含预计金额、退订提示，以及提前 7 天和 1 天的两次提醒。实际通知受日历应用设置影响。
+
+```sh
+subhunter scan ./bills --format ics --ics-scope annual-trial --lang zh --out renewals.ics
+subhunter scan ./bills --format ics --ics-scope traps --lang zh --out flagged.ics
+subhunter scan ./bills --format ics --subscription iqiyi --lang zh --out one.ics
+```
+
 ## v0.4.0 核心升级亮点
 
 - **自定义本地规则引擎（`src/engine/custom-rules.ts` + 规则抽屉 `R`）**：直接在界面中精修真实世界的各种边缘账单 ——
@@ -34,7 +50,7 @@
   4. 自动保存至本地 `localStorage`，支持 **一键导出 / 导入 `subhunter-rules.json`**（100% 纯本地，零云端）。
 - **多币种折合总览 + 未来 30 天将扣款预测条 + 一键完整 CSV / Markdown 审计导出（`src/engine/currency-export.ts`）**：将 `CNY / USD / EUR / HKD / JPY / GBP` 多币种订阅按透明可手动编辑的**离线汇率**（零网络请求）自动折合为用户所选基准币种，首屏直观展示 **「未来 30 天将扣款」** 明细条，并支持一键导出 **完整审计 CSV（UTF-8 BOM Excel 防乱码）** 与 **Markdown 审计报告**。
 - **内置浏览器引导条、PWA 文件关联与 `Ctrl+V` 剪贴板粘贴**：自动检测微信/小红书/QQ/微博/飞书内置浏览器，支持系统文件关联打开 `.csv`/`.xlsx`/`.zip` 及从 Excel/Numbers 直接复制粘贴表格数据。
-- **防劫持官方 GitHub Release CLI 安装包（`.tgz`）**：官方发版提供 `https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz`。
+- **防劫持官方 GitHub Release CLI 安装包（`.tgz`）**：官方发版提供 `https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz`。
 
 <details>
 <summary>历史版本亮点 (v0.3.0 & v0.2.0)</summary>
@@ -102,7 +118,7 @@
    - 勾选 **「标记已斩杀」** 实时累加当年省下金额（本地 `localStorage` 持久化）。
 5. **一键离线导出与隐私脱敏战报卡片**
    - **隐私脱敏 PNG 战报**：支持 **1080×1350（小红书 4:5）** 与 **1200×675（X/微博 16:9）**，支持金额取整模糊与隐藏真实商户名！
-   - 同时支持导出 **Markdown 审计报告**、**Excel 防乱码 CSV (UTF-8 BOM)**、**结构化 JSON** 及 **`.ics` 续费提醒日历（扣费前 3 天提醒）**。
+   - 同时支持导出 **Markdown 审计报告**、**Excel 防乱码 CSV (UTF-8 BOM)**、**结构化 JSON** 及 **`.ics` 续费提醒日历（扣费前 7 天与 1 天提醒）**。
 
 ---
 
@@ -112,24 +128,24 @@
 
 ```bash
 # 扫描整个账单文件夹（自动递归读取全部 CSV / XLSX，自动识别 GB18030/UTF-8）
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --lang zh --currency CNY
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./wechat.xlsx ./alipay.csv --lang zh --currency CNY
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz subhunter scan ./bills/ --lang zh --currency CNY
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz subhunter scan ./wechat.xlsx ./alipay.csv --lang zh --currency CNY
 
 # 导出 Markdown / CSV / JSON / 日历提醒 .ICS
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --lang zh --format markdown --out 年度订阅审计.md
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --lang zh --format csv --out 订阅清单.csv
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --lang zh --format ics --out 续费提醒.ics
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz subhunter scan ./bills/ --lang zh --format markdown --out 年度订阅审计.md
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz subhunter scan ./bills/ --lang zh --format csv --out 订阅清单.csv
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz subhunter scan ./bills/ --lang zh --format ics --out 续费提醒.ics
 
 # 无需准备账单，直接体验内置 12 个月演示审计
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter demo cn --lang zh
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter demo global --currency USD --format json
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz subhunter demo cn --lang zh
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz subhunter demo global --currency USD --format json
 
 # 查询指定服务的精准退订步骤
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter guides wps --lang zh
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter guides adobe --lang zh
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz subhunter guides wps --lang zh
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz subhunter guides adobe --lang zh
 
 # 严格模式：检测到高危刺客陷阱时返回退出码 2
-npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz subhunter scan ./bills/ --strict --min-hike 15 --refund-days 14
+npx -y --package https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz subhunter scan ./bills/ --strict --min-hike 15 --refund-days 14
 ```
 
 ---

@@ -9,6 +9,9 @@ export type Platform =
   | 'revolut'
   | 'wise'
   | 'monzo'
+  | 'cmb'
+  | 'icbc'
+  | 'paypal'
   | 'custom';
 
 export type CurrencyCode = 'CNY' | 'USD' | 'EUR' | 'GBP' | 'JPY' | 'HKD';
@@ -61,6 +64,7 @@ export interface NormalizedTx {
   paymentMethod: string;
   status: string;
   orderId?: string;
+  refundReference?: string;
   excludedReason?: ExcludedReason;
   linkedTxId?: string;
 }

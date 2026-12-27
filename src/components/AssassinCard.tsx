@@ -24,6 +24,7 @@ interface AssassinCardProps {
   lang: UiLang;
   isKilled: boolean;
   onToggleKill: (id: string) => void;
+  onExportReminder: () => void;
   onIgnoreMerchant: (assassin: SubscriptionAssassin) => void;
   onMergeMerchant?: (assassin: SubscriptionAssassin) => void;
   onPinCadence?: (assassin: SubscriptionAssassin, cadence: ForcedCadence) => void;
@@ -36,6 +37,7 @@ export const AssassinCard: React.FC<AssassinCardProps> = ({
   lang,
   isKilled,
   onToggleKill,
+  onExportReminder,
   onIgnoreMerchant,
   onMergeMerchant,
   onPinCadence,
@@ -401,6 +403,12 @@ export const AssassinCard: React.FC<AssassinCardProps> = ({
                       {copied ? copy.copied : copy.copySteps}
                     </button>
                   </div>
+
+                  {!isKilled && (
+                    <button type="button" onClick={onExportReminder} className="mt-2 min-h-[32px] border border-current px-2 text-[12px]">
+                      {isZh ? '导出续费提醒 .ics' : 'Export renewal reminder .ics'}
+                    </button>
+                  )}
 
                   <ol className="mt-3 space-y-2 text-[12.5px] leading-relaxed text-[#272623] dark:text-[#D4D4D8]">
                     {steps.map((step, idx) => (

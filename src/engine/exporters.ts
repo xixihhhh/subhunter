@@ -13,7 +13,7 @@ function csvEscape(value: string | number): string {
 export function exportAuditJson(report: AuditReport, killedIds: Set<string> = new Set()): string {
   const payload = {
     tool: 'SubHunter',
-    version: '0.4.0',
+    version: '0.5.0',
     generatedAt: report.generatedAt,
     baseCurrency: report.baseCurrency,
     dateRange: report.dateRange,
@@ -190,57 +190,4 @@ export function exportAuditMarkdown(
   return lines.join('\n');
 }
 
-/**
- * Generates an RFC 5545 .ics calendar file reminding users 3 days before each active subscription renewal.
- */
-export function exportRenewalsIcs(
-  report: AuditReport,
-  lang: UiLang = 'zh',
-  killedIds: Set<string> = new Set()
-): string {
-  const isZh = lang === 'zh';
-  const nowStamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-  const lines: string[] = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//SubHunter//Offline Subscription Renewal Radar//EN',
-    'CALSCALE:GREGORIAN',
-    'METHOD:PUBLISH',
-    `X-WR-CALNAME:${isZh ? 'SubHunter 订阅续费提醒' : 'SubHunter Renewal Reminders'}`,
-  ];
-
-  for (const r of report.upcomingRenewals) {
-    if (killedIds.has(r.assassinId)) continue;
-    const dt = r.expectedDate.replace(/-/g, '');
-    const name = isZh ? r.merchantNameZh : r.merchantNameEn;
-    const amt = formatMoney(r.latestAmount, r.latestCurrency);
-    const summary = isZh
-      ? `[SubHunter] ${name} 预计自动续费 ${amt}`
-      : `[SubHunter] ${name} expected renewal ${amt}`;
-    const desc = isZh
-      ? `预计扣费金额：${amt}（周期：${r.cadence}）。如不再使用请提前在支付渠道解约。`
-      : `Expected charge: ${amt} (cadence: ${r.cadence}). Cancel via payment channel before renewal if unused.`;
-
-    lines.push(
-      'BEGIN:VEVENT',
-      `UID:${r.assassinId}-${dt}@subhunter.local`,
-      `DTSTAMP:${nowStamp}`,
-      `DTSTART;VALUE=DATE:${dt}`,
-      `SUMMARY:${icsEscape(summary)}`,
-      `DESCRIPTION:${icsEscape(desc)}`,
-      'BEGIN:VALARM',
-      'TRIGGER:-P3D',
-      'ACTION:DISPLAY',
-      `DESCRIPTION:${icsEscape(summary)}`,
-      'END:VALARM',
-      'END:VEVENT'
-    );
-  }
-
-  lines.push('END:VCALENDAR');
-  return lines.join('\r\n') + '\r\n';
-}
-
-function icsEscape(str: string): string {
-  return str.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
-}
+export { exportRenewalsIcs, calendarRenewals, type ReminderScope } from './renewals-ics';

@@ -21,9 +21,9 @@ import {
   type UiLang,
 } from '../engine/index';
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const RELEASE_TGZ_URL =
-  'https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz';
+  'https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz';
 
 interface CliOptions {
   command: string;
@@ -32,6 +32,8 @@ interface CliOptions {
   lang: UiLang;
   format: 'table' | 'json' | 'markdown' | 'csv' | 'ics';
   out?: string;
+  icsScope?: string;
+  subscription?: string;
   minHike?: number;
   refundDays?: number;
   demo?: 'cn' | 'global';
@@ -101,6 +103,10 @@ export function parseCliArgs(argv: string[]): CliOptions {
       if (v === 'json' || v === 'markdown' || v === 'md' || v === 'csv' || v === 'ics' || v === 'table') {
         opts.format = v === 'md' ? 'markdown' : v;
       }
+    } else if (token === '--ics-scope') {
+      opts.icsScope = args.shift() ?? '';
+    } else if (token === '--subscription') {
+      opts.subscription = args.shift() ?? '';
     } else if (token === '--out' || token === '-o') {
       opts.out = args.shift();
     } else if (token === '--min-hike') {
@@ -244,6 +250,8 @@ function printHelp(): string {
     '  --min-hike <percent>                      Stealth price-hike threshold % (default: 10)',
     '  --refund-days <days>                      Refund matching window in days (default: 14)',
     '  --demo <cn|global>                        Run against built-in 12-month demo CSVs',
+    '  --ics-scope <all|annual-trial|traps>      Filter renewal reminders (default: all)',
+    '  --subscription <id>                       Single renewal by subscription or merchant ID',
     '  --strict                                  Exit with code 2 if high-risk traps are found',
     '  --no-color                                Disable ANSI colors',
     '  -v, --version                             Print version',
@@ -364,9 +372,18 @@ export function runCli(argv: string[]): { exitCode: number; stdout: string; stde
     case 'csv':
       output = exportAssassinsCsv(report, opts.lang);
       break;
-    case 'ics':
-      output = exportRenewalsIcs(report, opts.lang);
+    case 'ics': {
+      const scope = opts.icsScope ?? 'all';
+      if (scope !== 'all' && scope !== 'annual-trial' && scope !== 'traps') {
+        return { exitCode: 1, stdout: '', stderr: 'Expected --ics-scope all, annual-trial or traps.\n' };
+      }
+      const found = report.assassins.find(a => a.id === opts.subscription || a.merchantId === opts.subscription);
+      if (opts.subscription !== undefined && !found) {
+        return { exitCode: 1, stdout: '', stderr: 'Unknown subscription ID. Check the JSON report.\n' };
+      }
+      output = exportRenewalsIcs(report, opts.lang, new Set(), found ? { subscriptionId: found.id } : scope);
       break;
+    }
     case 'table':
     default:
       output = formatAnsiReport(report, opts.lang, !opts.noColor && !opts.out);
@@ -390,7 +407,7 @@ export function runCli(argv: string[]): { exitCode: number; stdout: string; stde
 
   return {
     exitCode: opts.strict && hasHighTrap ? 2 : 0,
-    stdout: `${output}\n`,
+    stdout: opts.format === 'ics' ? output : `${output}\n`,
     stderr: '',
   };
 }

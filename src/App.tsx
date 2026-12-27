@@ -51,6 +51,8 @@ import {
   exportFullAuditCsv,
   exportFullAuditMarkdown,
   exportRenewalsIcs,
+  calendarRenewals,
+  type ReminderScope,
   extractStatementFilesFromClipboard,
   extractStatementsFromZip,
   formatMoney,
@@ -719,9 +721,16 @@ export function App() {
     downloadBlob(exportAuditJson(report, killedIds), 'subhunter-audit.json', 'application/json;charset=utf-8');
     showToast(isZh ? '已导出结构化 JSON 数据' : 'Exported Audit JSON');
   };
-  const handleExportIcs = () => {
-    downloadBlob(exportRenewalsIcs(report, lang, killedIds), 'subhunter-renewals.ics', 'text/calendar;charset=utf-8');
-    showToast(isZh ? '已导出 .ICS 续费提醒日历（提前3天提醒）' : 'Exported .ICS renewal reminder calendar');
+  const handleExportIcs = (scope: ReminderScope = 'all') => {
+    const now = new Date();
+    const count = calendarRenewals(report, killedIds, scope, now).length;
+    if (!count) {
+      showToast(isZh ? '没有符合条件的续费提醒' : 'No active renewals in this selection.');
+      return;
+    }
+    const name = typeof scope === 'object' ? 'single' : scope;
+    downloadBlob(exportRenewalsIcs(report, lang, killedIds, scope, now), `subhunter-${name}.ics`, 'text/calendar;charset=utf-8');
+    showToast(isZh ? `已导出 ${count} 项续费，提前 7 天和 1 天提醒` : `Exported ${count} renewals with alerts 7 days and 1 day ahead.`);
   };
 
   return (
@@ -1207,6 +1216,7 @@ export function App() {
                         lang={lang}
                         isKilled={killedIds.has(assassin.id)}
                         onToggleKill={handleToggleKill}
+                        onExportReminder={() => handleExportIcs({ subscriptionId: assassin.id })}
                         onIgnoreMerchant={handleIgnoreMerchant}
                         onMergeMerchant={handleOpenMergeForAssassin}
                         onPinCadence={handlePinAssassinCadence}
@@ -1273,7 +1283,7 @@ export function App() {
               onExportMarkdown={handleExportMd}
               onExportCsv={handleExportCsv}
               onExportJson={handleExportJson}
-              onExportIcs={handleExportIcs}
+              onExportIcs={() => handleExportIcs()}
             />
           </div>
         </div>
@@ -1281,7 +1291,7 @@ export function App() {
         {/* Broadsheet Colophon Footer */}
         <footer className="mt-8 flex flex-col gap-2 border-t border-[#E2DFD7] pt-4 font-mono text-[11px] text-[#78756E] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between dark:border-[#242429]">
           <span>
-            SUBHUNTER v0.4.0 · MIT OPEN SOURCE ·{' '}
+            SUBHUNTER v0.5.0 · MIT OPEN SOURCE ·{' '}
             {isZh
               ? '纯确定性时间序列金融引擎 · 本地自定义规则 · 多币种折合与 30 天预测 · 加密 .ZIP 解密 · 零云端上传'
               : 'Pure Deterministic TypeScript Engine · Custom Local Rules · Multi-Currency & 30d Forecast · Encrypted .ZIP · Zero Cloud'}
@@ -1297,12 +1307,12 @@ export function App() {
             </a>
             <span>·</span>
             <a
-              href="https://github.com/xixihhhh/subhunter/releases/tag/v0.4.0"
+              href="https://github.com/xixihhhh/subhunter/releases/tag/v0.5.0"
               target="_blank"
               rel="noopener noreferrer"
               className="break-all hover:text-[#0C0C0E] hover:underline dark:hover:text-[#F5F4F0]"
             >
-              CLI Release v0.4.0 (.tgz)
+              CLI Release v0.5.0 (.tgz)
             </a>
           </div>
         </footer>

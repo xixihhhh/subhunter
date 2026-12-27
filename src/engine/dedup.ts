@@ -136,7 +136,7 @@ export function deduplicateTransactions(
   // Pass 3: Explicit full-refund status on expense rows (e.g., WeChat "已全额退款")
   for (const exp of txs) {
     if (exp.excludedReason || exp.direction !== 'expense') continue;
-    if (!FULL_REFUND_STATUS_RE.test(exp.status)) continue;
+    if (!FULL_REFUND_STATUS_RE.test(exp.status) || /partially refunded/i.test(exp.status)) continue;
 
     // Look for matching refund income row within ±refundWindowDays
     const matchedCredit = findMatchingRefundCredit(exp, txs, refundWindowDays);
@@ -173,6 +173,8 @@ export function deduplicateTransactions(
     for (const exp of txs) {
       if (exp.excludedReason || exp.direction !== 'expense') continue;
       if (Math.abs(exp.amountInBase - credit.amountInBase) > 0.02) continue;
+      if (credit.refundReference && (exp.platform !== credit.platform || exp.orderId !== credit.refundReference)) continue;
+      if (credit.platform === 'paypal' && (!creditCue || exp.currency !== credit.currency)) continue;
 
       const signedDays = (credit.timestamp - exp.timestamp) / DAY_MS;
       // Refund normally lands 0 to +refundWindowDays after expense (allow -1 day for timezone/clearing skew)
@@ -238,6 +240,7 @@ function findMatchingRefundCredit(
   for (const cand of txs) {
     if (cand.excludedReason || cand.direction !== 'income') continue;
     if (Math.abs(cand.amountInBase - expense.amountInBase) > 0.02) continue;
+    if (cand.refundReference && (expense.platform !== cand.platform || expense.orderId !== cand.refundReference)) continue;
     const signedDays = (cand.timestamp - expense.timestamp) / DAY_MS;
     if (signedDays < -1 || signedDays > windowDays) continue;
     const sameMerchant =

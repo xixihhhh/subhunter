@@ -325,7 +325,7 @@ describe('Pure-JS RFC-1951 Inflate & Native .xlsx Parser', () => {
     const res = runCli(['scan', dir, '--lang', 'zh', '--currency', 'CNY', '--format', 'json']);
     expect(res.exitCode).toBe(0);
     const data = JSON.parse(res.stdout);
-    expect(data.version).toBe('0.4.0');
+    expect(data.version).toBe('0.5.0');
     expect(data.summary.assassinsFound).toBe(2);
     expect(data.summary.trapCounts.trial_to_paid).toBe(1);
     expect(data.summary.trapCounts.stealth_price_hike).toBe(1);

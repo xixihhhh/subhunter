@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Calendar, Download, Scissors } from 'lucide-react';
+import { calendarRenewals, type ReminderScope } from '../engine/renewals-ics';
 import { formatMoney } from '../engine/fx';
 import type { AuditReport, UiLang } from '../engine/types';
 import { tCadence, tPlatform, UI_COPY } from '../i18n/dict';
@@ -9,7 +10,7 @@ interface RenewalsPanelProps {
   lang: UiLang;
   killedIds: Set<string>;
   onToggleKill: (id: string) => void;
-  onExportIcs: () => void;
+  onExportIcs: (scope: ReminderScope) => void;
 }
 
 export const RenewalsPanel: React.FC<RenewalsPanelProps> = ({
@@ -23,7 +24,8 @@ export const RenewalsPanel: React.FC<RenewalsPanelProps> = ({
   const isZh = lang === 'zh';
   const cur = report.baseCurrency;
 
-  const activeRenewals = report.upcomingRenewals.filter((r) => !killedIds.has(r.assassinId));
+  const renewals = calendarRenewals(report, new Set());
+  const activeRenewals = renewals.filter((r) => !killedIds.has(r.assassinId));
   const next30Total = activeRenewals
     .filter((r) => r.daysUntil <= 30)
     .reduce((acc, r) => acc + r.expectedAmountBase, 0);
@@ -41,18 +43,23 @@ export const RenewalsPanel: React.FC<RenewalsPanelProps> = ({
             ({activeRenewals.filter((r) => r.daysUntil <= 30).length} {isZh ? '笔活跃订阅' : 'active'})
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onExportIcs}
-          className="inline-flex items-center gap-1.5 bg-[#0C0C0E] px-3 py-1.5 text-[12px] font-medium text-[#F7F6F2] transition-opacity hover:opacity-85 dark:bg-[#F5F4F0] dark:text-[#09090B]"
-        >
-          <Download className="h-3.5 w-3.5" />
-          {copy.exportIcs}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {(['annual-trial', 'traps', 'all'] as const).map(scope => (
+            <button key={scope} type="button" data-calendar={scope}
+              disabled={calendarRenewals(report, killedIds, scope).length === 0}
+              onClick={() => onExportIcs(scope)}
+              className="inline-flex min-h-[34px] items-center gap-1.5 border border-current px-2 py-1.5 text-[12px] font-medium hover:opacity-80 disabled:opacity-40"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {scope === 'annual-trial' ? (isZh ? '年付与试用转正 .ics' : 'Annual & trials .ics')
+                : scope === 'traps' ? (isZh ? '全部风险项 .ics' : 'Flagged .ics') : copy.exportIcs}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="divide-y divide-[#E2DFD7] border border-[#E2DFD7] bg-white dark:divide-[#242429] dark:border-[#242429] dark:bg-[#111114]">
-        {report.upcomingRenewals.map((r) => {
+        {renewals.map((r) => {
           const isKilled = killedIds.has(r.assassinId);
           const name = isZh ? r.merchantNameZh : r.merchantNameEn;
           const urgent = !isKilled && r.daysUntil <= 7;
@@ -64,7 +71,7 @@ export const RenewalsPanel: React.FC<RenewalsPanelProps> = ({
                 isKilled ? 'bg-[#F0FDF4]/50 dark:bg-[#15803D]/10' : ''
               }`}
             >
-              <div className="flex items-center gap-3.5">
+              <div className="flex min-w-0 items-center gap-3.5">
                 <div
                   className={`flex w-16 flex-col items-center justify-center border py-1.5 font-mono tabular-nums ${
                     isKilled
@@ -83,7 +90,7 @@ export const RenewalsPanel: React.FC<RenewalsPanelProps> = ({
                 <div>
                   <div className="flex items-center gap-2">
                     <span
-                      className={`text-[14px] font-semibold ${
+                      className={`break-all text-[14px] font-semibold ${
                         isKilled
                           ? 'text-[#15803D] line-through dark:text-[#4ADE80]'
                           : 'text-[#0C0C0E] dark:text-[#F5F4F0]'
@@ -109,7 +116,14 @@ export const RenewalsPanel: React.FC<RenewalsPanelProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                {!isKilled && (
+                  <button type="button" data-calendar="single" aria-label={`${name} .ics`}
+                    onClick={() => onExportIcs({ subscriptionId: r.assassinId })}
+                    className="inline-flex min-h-[34px] items-center gap-1 text-[12px] font-medium">
+                    <Calendar className="h-3.5 w-3.5" /> .ics
+                  </button>
+                )}
                 <div className="text-right font-mono tabular-nums">
                   <div className={`text-[15px] font-bold ${isKilled ? 'text-[#15803D] line-through dark:text-[#4ADE80]' : 'text-[#0C0C0E] dark:text-[#F5F4F0]'}`}>
                     {formatMoney(r.latestAmount, r.latestCurrency)}

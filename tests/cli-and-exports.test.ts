@@ -67,7 +67,9 @@ describe('Exporters & Cancellation Playbooks', () => {
 
     expect(ics).toContain('BEGIN:VCALENDAR');
     expect(ics).toContain('END:VCALENDAR');
-    expect(ics).toContain('TRIGGER:-P3D');
+    expect(ics).toContain('TRIGGER:-P7D');
+    expect(ics).toContain('TRIGGER:-P1D');
+    expect(ics).not.toContain('TRIGGER:-P3D');
     const eventCount = (ics.match(/BEGIN:VEVENT/g) ?? []).length;
     expect(eventCount).toBe(report.upcomingRenewals.length - 1);
   });
@@ -84,10 +86,10 @@ describe('Exporters & Cancellation Playbooks', () => {
 
 describe('SubHunter CLI (`subhunter scan / demo / guides`)', () => {
   it('prints version and help cleanly', () => {
-    expect(runCli(['--version']).stdout).toContain('subhunter v0.4.0');
+    expect(runCli(['--version']).stdout).toContain('subhunter v0.5.0');
     const help = runCli(['--help']).stdout;
     expect(help).toContain('subhunter scan');
-    expect(help).toContain('https://github.com/xixihhhh/subhunter/releases/download/v0.4.0/subhunter-0.4.0.tgz');
+    expect(help).toContain('https://github.com/xixihhhh/subhunter/releases/download/v0.5.0/subhunter-0.5.0.tgz');
     expect(help).not.toContain('npx subhunter');
   });
 
