@@ -9,12 +9,13 @@ it('keeps sibling caches and only falls back to the shell for scoped navigation'
   const handlers = new Map<string, (event: object) => void>();
   const store = new Set([prefix + 'old', 'sibling-pwa-v3', 'other-' + prefix + 'old']);
   const shell = new Response('shell');
+  const precached: (string | Request)[] = [];
   const cache = {
-    addAll: async () => {},
+    addAll: async (requests: (string | Request)[]) => { precached.push(...requests); },
     match: async (key: unknown) => key === './index.html' ? shell : undefined,
   };
   runInNewContext(readFileSync('docs/sw.js', 'utf8'), {
-    URL, Response,
+    URL, Request, Response,
     self: {
       registration: { scope }, location: new URL(scope),
       clients: { claim: async () => {} }, skipWaiting: async () => {},
@@ -35,6 +36,9 @@ it('keeps sibling caches and only falls back to the shell for scoped navigation'
   }
   expect([...store]).toEqual(['sibling-pwa-v3', 'other-' + prefix + 'old', expect.stringMatching('^' + prefix)]);
   expect(store.has(prefix + 'old')).toBe(false);
+  for (const url of [scope, scope + 'index.html']) {
+    expect(precached).toContainEqual(expect.objectContaining({ url, cache: 'reload' }));
+  }
   function request(path: string, mode: string, method = 'GET') {
     let response: Promise<Response> | undefined;
     handlers.get('fetch')!({

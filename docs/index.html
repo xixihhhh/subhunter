@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>SubHunter 刺客猎手 — Offline Subscription Assassin & Stealth Price-Hike Radar</title>
+    <title>SubHunter 隐形自动续费排查与 ICS 日历提醒 | Offline Subscription Tracker</title>
     <meta
       name="description"
-      content="100% local-first offline subscription assassin & stealth price-hike hunter for encrypted WeChat Pay / Alipay (.zip, .xlsx & .csv) and global bank/credit-card CSVs. Zero bank passwords, zero cloud upload."
+      content="本地离线解析招商银行、工商银行 GB18030 账单和 PayPal 活动明细，找出隐形自动续费，导出提前 7 天和 1 天提醒的 ICS 日历。不上传银行账单。Find recurring charges offline and set renewal alerts."
     />
     <meta name="theme-color" content="#0C0C0E" />
     <link rel="canonical" href="https://xixihhhh.github.io/subhunter/" />
@@ -14,61 +14,193 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" sizes="192x192" href="./assets/icon-192.png" />
 
-    <!-- Open Graph -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SubHunter" />
+    <meta property="og:locale" content="zh_CN" />
     <meta property="og:url" content="https://xixihhhh.github.io/subhunter/" />
-    <meta property="og:title" content="SubHunter 刺客猎手 — Offline Subscription Assassin & Stealth Price-Hike Radar" />
-    <meta
-      property="og:description"
-      content="Audit WeChat Pay (.xlsx/.csv), Alipay & global bank CSVs 100% offline in browser RAM. Catch trial traps, stealth price hikes, duplicate billing, and silent auto-debits."
-    />
+    <meta property="og:title" content="SubHunter 隐形自动续费排查与 ICS 日历提醒 | Offline Subscription Tracker" />
+    <meta property="og:description" content="本地离线解析招商银行、工商银行 GB18030 账单和 PayPal 活动明细，找出隐形自动续费，导出提前 7 天和 1 天提醒的 ICS 日历。不上传银行账单。Find recurring charges offline and set renewal alerts." />
     <meta property="og:image" content="https://xixihhhh.github.io/subhunter/assets/social-preview.png" />
-
-    <!-- Twitter Card -->
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="SubHunter 本地账单分析与自动续费清单" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="SubHunter 刺客猎手 — Offline Subscription Assassin Radar" />
-    <meta
-      name="twitter:description"
-      content="100% local-first offline subscription & price-hike radar for WeChat Pay (.xlsx/.csv), Alipay & global bank CSVs. Installable Offline PWA + CLI."
-    />
+    <meta name="twitter:title" content="SubHunter 隐形自动续费排查与 ICS 日历提醒 | Offline Subscription Tracker" />
+    <meta name="twitter:description" content="本地离线解析招商银行、工商银行 GB18030 账单和 PayPal 活动明细，找出隐形自动续费，导出提前 7 天和 1 天提醒的 ICS 日历。不上传银行账单。Find recurring charges offline and set renewal alerts." />
     <meta name="twitter:image" content="https://xixihhhh.github.io/subhunter/assets/social-preview.png" />
+    <meta name="twitter:image:alt" content="SubHunter 本地账单分析与自动续费清单" />
 
-    <!-- Structured Data (SoftwareApplication) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
-        "name": "SubHunter (刺客猎手)",
-        "alternateName": "SubHunter Subscription Assassin Radar",
+        "name": "SubHunter",
+        "alternateName": [
+          "刺客猎手",
+          "Offline Subscription Tracker"
+        ],
         "applicationCategory": "FinanceApplication",
         "operatingSystem": "Web, macOS, Windows, Linux",
         "softwareVersion": "0.5.0",
+        "inLanguage": [
+          "zh-CN",
+          "en"
+        ],
+        "url": "https://xixihhhh.github.io/subhunter/",
+        "downloadUrl": "https://github.com/xixihhhh/subhunter/releases/latest",
+        "screenshot": "https://xixihhhh.github.io/subhunter/assets/social-preview.png",
         "license": "https://opensource.org/licenses/MIT",
         "isAccessibleForFree": true,
-        "url": "https://xixihhhh.github.io/subhunter/",
-        "downloadUrl": "https://github.com/xixihhhh/subhunter/releases",
-        "screenshot": "https://xixihhhh.github.io/subhunter/assets/social-preview.png",
-        "description": "100% local-first offline subscription assassin & stealth price-hike radar for encrypted WeChat Pay / Alipay (.zip/.xlsx/.csv) & global bank/credit-card CSVs. Zero cloud upload, pure deterministic TypeScript.",
         "offers": {
           "@type": "Offer",
           "price": "0",
           "priceCurrency": "USD"
         },
+        "description": "本地离线解析招商银行、工商银行 GB18030 账单和 PayPal 活动明细，找出隐形自动续费，导出提前 7 天和 1 天提醒的 ICS 日历。不上传银行账单。Find recurring charges offline and set renewal alerts.",
         "featureList": [
-          "Custom Local Rules Engine: Merge merchant aliases, ignore false positives, pin Monthly/Quarterly/Yearly cycles & Export/Import subhunter-rules.json",
-          "Multi-Currency Consolidated Dashboard (CNY/USD/EUR/HKD/JPY/GBP) with editable offline FX rates & Next-30-Day Renewal Forecast",
-          "100% Offline Installable PWA (Service Worker cache-first) with browser resource request counts",
-          "Direct Local Unpacker for Password-Protected WeChat Pay & Alipay .zip Archives (ZipCrypto & AES-256)",
-          "Native Pure-JS WeChat Pay .xlsx & .csv parser + 3-Step Statement Export Guide",
-          "Alipay GB18030/GBK auto-decoding & Global bank CSV support",
-          "Interactive Custom CSV Column Mapper & Automatic Browser Language Detection",
-          "Trial-to-Paid, Stealth Price-Hike & Cross-Platform Duplicate Trap Detection",
-          "Annual Category Breakdown Chart & 12-Month Recurrence Heatmap",
-          "Full UTF-8 BOM Audit CSV, Markdown Report, Privacy-Redacted Share Card PNG & RFC-5545 .ICS Export"
+          "招商银行、工商银行 GB18030、GBK 与 UTF-8 账单分析",
+          "PayPal 周期扣费排查与退款核对",
+          "发现隐形自动续费、首月试用转付费、涨价和跨平台重复扣费",
+          "ICS 日历提醒，预计续费前 7 天和 1 天各提醒一次",
+          "本地离线解析微信支付、支付宝与银行账单，无需提供银行密码"
+        ]
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "需要上传银行账单或填写网银密码吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不需要。首次联网加载并完成缓存后，可以断网导入文件。SubHunter 在本地解析账单，不上传银行流水，也不会登录你的银行或 PayPal 账户。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "预计续费日一定会扣款吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "日期根据历史扣款和周期推算。暂停订阅、换套餐或改账期都可能改变实际日期，请到商户处确认。日历能否按时提醒取决于应用和通知设置。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "标记「已斩杀」就能停止自动续费吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不能。标记只会更新本机清单，并在下次导出时排除该项。请到原支付平台或商户完成退订，已导入日历的旧事件也需要自行删除。"
+            }
+          }
         ]
       }
     </script>
 
+    <style>
+      /* Scope the guide to the subtree React replaces on first render. */
+      #sh-guide {
+        --paper: #fff;
+        --rule: #d9d6cb;
+        --muted: #55534c;
+        --accent: #b61d1d;
+        background: #f7f6f2;
+        color: #101012;
+        font: 16px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      .dark #sh-guide {
+        --paper: #151518;
+        --rule: #39393e;
+        --muted: #c6c5bf;
+        --accent: #ff8787;
+        background: #09090b;
+        color: #f5f4f0;
+      }
+      .dark #sh-guide li strong { color: inherit; }
+      #sh-guide * { box-sizing: border-box; margin: 0; }
+      #sh-guide header {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-height: 58px;
+        padding: 0 24px;
+        border-bottom: 2px solid currentColor;
+      }
+      #sh-guide header strong { font: bold 19px Georgia, serif; text-transform: uppercase; }
+      #sh-guide header span { color: var(--muted); font-size: 13px; }
+      #sh-guide a { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+      #sh-guide a:hover { color: var(--accent); }
+      #sh-guide header a { margin-left: auto; padding-block: 10px; font-size: 14px; }
+      #sh-guide main { max-width: 1180px; margin: auto; padding: 0 32px; }
+      #sh-guide h1 { font-size: clamp(29px, 3.3vw, 46px); line-height: 1.25; font-weight: 700; }
+      #sh-guide h2 { font-size: 21px; line-height: 1.4; font-weight: 700; }
+      #sh-guide p { margin-top: 10px; }
+      #sh-guide p[lang] { color: var(--muted); font-size: 15px; line-height: 1.5; }
+      #sh-guide .intro, #sh-guide .help { display: grid; gap: 6%; }
+      #sh-guide .intro { grid-template-columns: 1fr 33%; align-items: center; padding: 46px 0; }
+      #sh-guide h1 + p { margin-top: 18px; font-size: 18px; }
+      #sh-guide .intro a {
+        display: inline-block;
+        margin-top: 22px;
+        padding: 10px 18px;
+        background: #141416;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      #sh-guide .intro a:hover { background: #a01b1b; }
+      #sh-guide figure {
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        padding: 18px 22px;
+        border-top: 4px double currentColor;
+      }
+      #sh-guide table { width: 100%; border-spacing: 0; font-size: 15px; }
+      #sh-guide caption { text-align: left; padding-bottom: 10px; font-weight: 700; font-size: 18px; }
+      #sh-guide caption span { float: right; color: var(--muted); font-size: 13px; font-weight: 400; }
+      #sh-guide :is(th, td) { border-top: 1px solid var(--rule); }
+      #sh-guide th { text-align: left; font-weight: 400; padding: 7px 0; }
+      #sh-guide td { text-align: right; }
+      #sh-guide tfoot tr:first-child > * { border-top: 1px solid var(--muted); }
+      #sh-guide tfoot td { color: var(--accent); font-weight: 700; font-size: 18px; }
+      #sh-guide td[colspan] { padding-top: 9px; font-size: 14px; }
+      #sh-guide .features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--rule); border-block: 1px solid currentColor; }
+      #sh-guide article { padding: 20px; background: var(--paper); }
+      #sh-guide article h2 { font-size: 18px; }
+      #sh-guide .help { grid-template-columns: 40% 1fr; padding: 40px 0; }
+      #sh-guide .help h2 { border-bottom: 1px solid; padding-bottom: 10px; }
+      #sh-guide ol { list-style: decimal; padding-left: 1.4em; }
+      #sh-guide li, #sh-guide dt { margin-top: 16px; }
+      #sh-guide li::marker { font-weight: bold; color: var(--accent); }
+      #sh-guide dt, #sh-guide li strong { display: block; font-weight: 650; }
+      #sh-guide dd, #sh-guide li { color: var(--muted); }
+      #sh-guide li strong { color: #101012; }
+      #sh-guide footer { border-top: 1px solid var(--rule); padding: 14px 0 36px; }
+      /* Avoid a flash on fast mounts. Without scripts the guide paints immediately. */
+      @media (scripting: enabled) {
+        html:has(script[type="module"]) #sh-guide main { animation: sh-reveal 120ms 180ms backwards; }
+        @keyframes sh-reveal { from { opacity: 0; } }
+      }
+      @media (max-width: 960px) {
+        #sh-guide .features { grid-template-columns: repeat(2, 1fr); }
+        #sh-guide .intro { grid-template-columns: 1fr 310px; gap: 24px; }
+      }
+      @media (max-width: 740px) {
+        #sh-guide header { padding: 0 16px; gap: 6px; }
+        #sh-guide main { padding: 0 18px; }
+        #sh-guide .intro, #sh-guide .help { grid-template-columns: 1fr; gap: 24px; padding: 28px 0; }
+        #sh-guide h1 + p { font-size: 16px; margin-top: 12px; }
+      }
+      @media (max-width: 560px) {
+        #sh-guide h1 { font-size: clamp(22px, 7.1vw, 30px); }
+        #sh-guide .features { grid-template-columns: 1fr; }
+      }
+    </style>
     <script>
       (function () {
         try {
@@ -84,6 +216,86 @@
     <link rel="stylesheet" crossorigin href="./bundle/index.css">
   </head>
   <body class="bg-[#F7F6F2] text-[#0C0C0E] dark:bg-[#09090B] dark:text-[#F5F4F0] antialiased selection:bg-[#0C0C0E] selection:text-[#F7F6F2]">
-    <div id="root"></div>
+    <div id="root">
+      <div id="sh-guide">
+        <header>
+          <img src="./favicon.svg" alt="" width="26" height="26" />
+          <strong>SubHunter</strong>
+          <span>刺客猎手</span>
+          <a href="https://github.com/xixihhhh/subhunter/blob/main/README.zh-CN.md">使用指南</a>
+        </header>
+        <main>
+          <div class="intro">
+            <div>
+              <h1>找出账单里的隐形自动续费</h1>
+              <p>把银行或 PayPal 导出的账单拖进 SubHunter，在本机找出反复扣款的商户，把预计续费日和两次提醒加入日历。</p>
+              <p lang="en">Find recurring charges, trial conversions and price increases without uploading your statements. Export an ICS calendar with alerts 7 days and 1 day before renewal.</p>
+              <a href="https://github.com/xixihhhh/subhunter/releases/latest">下载网页离线包 · GitHub ↗</a>
+            </div>
+            <figure>
+              <table>
+                <caption>视频会员月付 <span>示例</span></caption>
+                <tbody>
+                  <tr><th scope="row">02 月 01 日 · 首月试用</th><td>¥1.00</td></tr>
+                  <tr><th scope="row">03 月 01 日 · 转为月付</th><td>¥30.00</td></tr>
+                  <tr><th scope="row">04 月 01 日 · 自动续费</th><td>¥30.00</td></tr>
+                </tbody>
+                <tfoot>
+                  <tr><th scope="row">预计下次扣款</th><td>05 月 01 日</td></tr>
+                  <tr><td colspan="2">日历提醒 · 04 月 24 日、04 月 30 日</td></tr>
+                </tfoot>
+              </table>
+            </figure>
+          </div>
+          <section class="features" aria-label="核心功能">
+            <article>
+              <h2>读入中文银行账单</h2>
+              <p>直接导入招商银行、工商银行导出的 CSV，支持 GB18030、GBK 和 UTF-8 编码。收支分列或金额带正负号的明细都能处理。</p>
+              <p lang="en">Read CMB and ICBC statements locally, including GB18030 CSV files.</p>
+            </article>
+            <article>
+              <h2>排查 PayPal 周期扣费</h2>
+              <p>从 PayPal 活动明细读取商户、币种和交易总额，跳过待处理和已拒绝的交易，按原交易号核对退款。</p>
+              <p lang="en">Check PayPal activity by merchant and trace refunds back to payments.</p>
+            </article>
+            <article>
+              <h2>发现隐形自动续费</h2>
+              <p>顺着每笔流水看首月低价何时转为原价，找出会员涨价，或核对同一服务是否在微信支付和支付宝重复扣费。</p>
+              <p lang="en">Compare billing history across payment methods and spot duplicate plans.</p>
+            </article>
+            <article>
+              <h2>提前收到续费提醒</h2>
+              <p>导出一项订阅或整批续费计划。每个 ICS 日历事件包含预计金额、退订提示，以及提前 7 天和 1 天的两次提醒。</p>
+              <p lang="en">Import the ICS file into your calendar and check that alerts are enabled.</p>
+            </article>
+          </section>
+          <div class="help">
+            <section>
+              <h2>从账单到日历</h2>
+              <ol>
+                <li><strong>准备账单</strong>从银行或支付平台导出连续几个月的流水。启用 JavaScript 打开分析页，选择本地文件，无需绑定银行卡。</li>
+                <li><strong>核对每笔扣费</strong>展开商户查看日期、金额和扣费渠道。店名不同但实际是同一服务时，可合并别名。遇到房租等固定支出可手动忽略。</li>
+                <li><strong>导入日历</strong>在「续费」页选择年付与试用转正、全部风险项或所有活跃订阅，下载 .ics 文件。用日历应用打开，核对日期并允许通知。</li>
+              </ol>
+            </section>
+            <section>
+              <h2>常见问题</h2>
+              <dl>
+                <dt>需要上传银行账单或填写网银密码吗？</dt>
+                <dd>不需要。首次联网加载并完成缓存后，可以断网导入文件。SubHunter 在本地解析账单，不上传银行流水，也不会登录你的银行或 PayPal 账户。</dd>
+                <dt>预计续费日一定会扣款吗？</dt>
+                <dd>日期根据历史扣款和周期推算。暂停订阅、换套餐或改账期都可能改变实际日期，请到商户处确认。日历能否按时提醒取决于应用和通知设置。</dd>
+                <dt>标记「已斩杀」就能停止自动续费吗？</dt>
+                <dd>不能。标记只会更新本机清单，并在下次导出时排除该项。请到原支付平台或商户完成退订，已导入日历的旧事件也需要自行删除。</dd>
+              </dl>
+            </section>
+          </div>
+          <footer>
+            <p>仅从本地账单导出识别周期扣费并生成 ICS 日历提醒，不自动代取消订阅。</p>
+            <p lang="en">SubHunter never cancels subscriptions. Manage each plan with the merchant or payment provider. <a href="https://github.com/xixihhhh/subhunter#readme">English guide</a></p>
+          </footer>
+        </main>
+      </div>
+    </div>
   </body>
 </html>

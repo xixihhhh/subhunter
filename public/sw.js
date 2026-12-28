@@ -11,10 +11,16 @@ const APP_SHELL_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
+  // A new worker can otherwise copy the previous homepage from the HTTP cache.
+  const requests = APP_SHELL_ASSETS.map((path) =>
+    path === './' || path === './index.html'
+      ? new Request(new URL(path, self.registration.scope), { cache: 'reload' })
+      : path
+  );
   event.waitUntil(
     caches
       .open(CACHE_VERSION)
-      .then((cache) => cache.addAll(APP_SHELL_ASSETS))
+      .then((cache) => cache.addAll(requests))
       .then(() => self.skipWaiting())
   );
 });
