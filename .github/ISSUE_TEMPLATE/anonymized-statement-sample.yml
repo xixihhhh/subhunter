@@ -1,0 +1,49 @@
+name: Anonymized statement sample / 脱敏账单样本
+description: Help reproduce a bank or wallet CSV import failure with made-up data. 用合成数据复现账单解析问题。
+title: "[CSV] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Recreate the format in a new text file. Never upload a statement, screenshot or export link. If unsure, stop here.
+        **提交后所有人可见。** 请在空白文本中仿写格式，切勿上传原账单、截图或下载链接。无法确认已脱敏时请勿提交。
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Check before pasting / 粘贴前逐项确认
+      options:
+        - label: I removed names, card and account numbers, transaction IDs and contact details. 已删除姓名、卡号、账号、流水号和联系方式。
+          required: true
+        - label: I removed all real merchants, memos and identifying text, including in headers and errors. 已删除真实商户、备注及表头和报错中的个人信息。
+          required: true
+        - label: I used fake dates and amounts, only 3–5 CSV lines including the header, and no attachments. 日期和金额均已虚构，只提供含表头在内的 3–5 行脱敏样本，不带附件。
+          required: true
+  - type: input
+    id: format
+    attributes:
+      label: Export format / 导出格式
+      description: Give the bank or wallet format, delimiter and encoding if known. 只写银行或钱包格式、分隔符和已知编码。
+      placeholder: "Bank CSV · semicolon · UTF-8"
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Synthetic CSV / 合成账单片段
+      description: Keep the header and amount columns, signs, quotes and separators. Leave unrelated fields empty. 保留表头、金额列、正负号、引号和分隔符，其余无关值留空。
+      render: csv
+      placeholder: |
+        Date;Merchant;Debit;Credit
+        2030-01-01;;"12,50";
+        2030-01-02;;;"3,00"
+    validations:
+      required: true
+  - type: input
+    id: failure
+    attributes:
+      label: Expected and actual result / 预期与实际结果
+      description: Mention Web or CLI and the misread field. Do not paste raw logs. 请说明使用网页还是命令行以及哪个字段读错，勿贴原始日志。
+      placeholder: "Web · Debit should be 12.50 but the row was skipped."
+    validations:
+      required: true
